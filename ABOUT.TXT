@@ -1,0 +1,69 @@
+CMPUT 350 - Project 3: Hexbound (working title)
+================================================
+
+Team members
+------------
+- <Name 1> (<ccid>)
+- <Name 2> (<ccid>)
+
+
+1. Implementation notes
+-----------------------
+Engine
+- Scene stack semantics (pausesBelow / drawsBelow): <describe>
+- How systems push/pop scenes: <describe>
+- Full views (bonus 2): <describe how each scene's WindowManager/sf::View works>
+
+Resource managers
+- SpriteManager sprite-sheet packing: <describe algorithm and limits>
+- ShaderManager: <describe>
+- Resource lifetimes: see "Resource Ownership and Lifetimes" in README.md
+
+Sprite system
+- Vertex array batching per (layer, shader): <describe>
+- Parallax layers and factors: <describe>
+- Animation: <describe>
+
+Gameplay systems
+- Spells / SpellRegistry: <describe>
+- Pathfinding (platform nav graph + A*): <describe>
+- Flocking (boids + spatial hash grid): <describe>
+- Particles: <describe>
+- Shaders used and where: <list>
+
+Known issues / limitations
+- <list>
+
+
+2. Contributions by team member
+-------------------------------
+<Name 1>:
+- <list of features/files>
+
+<Name 2>:
+- <list of features/files>
+
+
+3. AI and external code disclosure
+----------------------------------
+All AI-generated code is marked in the source with a comment of the form:
+    // AI-generated (<tool/model>): prompt "<prompt summary>" - see AI_LOG.md #<entry>
+The complete transcript of every AI query is in AI_LOG.md.
+
+AI-assisted code:
+| File / function | Tool | Prompt (AI_LOG.md entry) | Modified by us? |
+|-----------------|------|--------------------------|-----------------|
+| README.md, ABOUT.TXT, AI_LOG.md skeletons | Cursor agent | Entry 1-2 | <yes/no> |
+| <file> | <tool> | <entry> | <yes/no> |
+
+Other external sources (Stack Overflow, tutorials, documentation snippets):
+| File / function | Source (URL) | What was used |
+|-----------------|--------------|---------------|
+| <file> | <url> | <description> |
+
+
+4. Reflection on AI-generated code
+----------------------------------
+<For each significant piece of AI-generated code: was it correct? What bugs or
+style problems did it have? How much did we need to change? Would we use AI
+for this again? Both team members confirm they understand all submitted code.>
