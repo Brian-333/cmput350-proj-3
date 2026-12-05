@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <vector>
 
 #include "CameraComponent.h"
@@ -8,6 +9,7 @@
 #include "InputComponent.h"
 #include "LocationComponent.h"
 #include "MathUtil.h"
+#include "Scene.h"
 #include "ScoreComponent.h"
 #include "SoundManager.h"
 #include "SpawnComponent.h"
@@ -20,91 +22,101 @@
 
 namespace ECSEngine {
 
+// Written with help of Cursor.
+// Prompt: Create the template files from the project spec for the changes
 /**
- * The view of the engine that systems use to access the managers.
+ * The view of the engine that systems use to access shared managers and change scenes.
+ * References returned here stay valid until the engine is destroyed.
  */
 template <typename... Components>
 class EngineView {
 public:
+    virtual ~EngineView() = default;
+
     /**
-     * Get the sound manager.
+     * Get the sound manager shared by all scenes.
      * @return The sound manager.
      */
     virtual SoundManager& GetSoundManager() = 0;
 
     /**
-     * Get the sprite manager.
+     * Get the sprite manager shared by all scenes.
      * @return The sprite manager.
      */
     virtual SpriteManager& GetSpriteManager() = 0;
 
     /**
-     * Get the entity manager.
-     * @return The entity manager.
+     * Get the scene currently running (the top of the scene stack).
+     * @return The top scene, or nullptr if there are no scenes.
      */
-    virtual EntityManager<Components...>& GetEntityManager() = 0;
+    virtual std::shared_ptr<SceneView<Components...>> GetScene() = 0;
 
     /**
-     * Get the window manager.
-     * @return The window manager.
+     * Create a new empty scene that draws to the engine's window. It does not run until it is
+     * passed to AddScene.
+     * @return The new scene.
      */
-    virtual WindowManager& GetWindowManager() = 0;
+    virtual std::shared_ptr<SceneView<Components...>> MakeScene() = 0;
+
+    /**
+     * Push a scene onto the stack. The scene starts running next frame.
+     * @param scene The scene to push.
+     */
+    virtual void AddScene(std::shared_ptr<SceneView<Components...>> scene) = 0;
+
+    /**
+     * Pop the top scene. The scene stops running next frame, so it is safe to call from a system
+     * running in that scene.
+     */
+    virtual void PopScene() = 0;
 };
 
 /**
- * The engine. Owns the managers and runs the systems once per frame.
+ * The engine. Owns the window, the shared managers, and a stack of scenes, and runs the top scene
+ * once per frame.
  */
 template <typename... Components>
 class ECSEngine : public EngineView<Components...> {
 public:
     ECSEngine(unsigned int width, unsigned int height, const std::string& name);
-    ~ECSEngine();
+    ~ECSEngine() = default;
 
     void Run();
 
-    /**
-     * Get the sound manager.
-     * @return The sound manager.
-     */
     SoundManager& GetSoundManager() override { return mSoundManager; }
-
-    /**
-     * Get the sprite manager.
-     * @return The sprite manager.
-     */
     SpriteManager& GetSpriteManager() override { return mSpriteManager; }
 
-    /**
-     * Get the entity manager.
-     * @return The entity manager.
-     */
-    EntityManager<Components...>& GetEntityManager() override { return mEntityManager; }
+    std::shared_ptr<SceneView<Components...>> GetScene() override {
+        if (mScenes.empty()) return nullptr;
+        return mScenes.back();
+    }
 
-    /**
-     * Get the window manager.
-     * @return The window manager.
-     */
-    WindowManager& GetWindowManager() override { return mWindowManager; }
+    std::shared_ptr<SceneView<Components...>> MakeScene() override {
+        auto ptr = new ECSScene<Components...>(mWindowManager);
+        return std::shared_ptr<ECSScene<Components...>>(ptr);
+    }
 
-    /**
-     * Get the system manager.
-     * @return The system manager.
-     */
-    SystemManager<Components...>& GetSystemManager() { return mSystemManager; }
+    void AddScene(std::shared_ptr<SceneView<Components...>> scene) override {
+        mNewScenes.push_back(scene);
+    }
+
+    void PopScene() override { ++mPendingPops; }
 
 private:
-    bool ProcessEvents();
-    void DebugDraw();
+    void ApplySceneChanges();
+    bool ProcessEvents(SceneView<Components...>& scene);
+    void DebugDraw(SceneView<Components...>& scene);
 
-    EntityManager<Components...> mEntityManager;
-    SystemManager<Components...> mSystemManager;
+    // Destroyed after the scenes, since scenes hold sprites and sounds that reference these.
     SpriteManager mSpriteManager;
     SoundManager mSoundManager;
     WindowManager mWindowManager;
 
-    // For debugging - pause and step the engine
-    bool running, step;
-    int debug;
+    std::vector<std::shared_ptr<SceneView<Components...>>> mScenes;
+    std::vector<std::shared_ptr<SceneView<Components...>>> mNewScenes;
+    std::size_t mPendingPops = 0;
+
+    int debug = 0;
 };
 
 /**
@@ -116,43 +128,53 @@ private:
 template <typename... Components>
 ECSEngine<Components...>::ECSEngine(unsigned int width, unsigned int height,
                                     const std::string& name)
-    : mWindowManager(width, height, name), running(true), step(false), debug(0) {
-    std::shared_ptr<sf::RenderWindow> window = mWindowManager.GetWindow();
-    window->setFramerateLimit(60);
+    : mWindowManager(width, height, name) {
+    mWindowManager.GetWindow()->setFramerateLimit(60);
 }
 
-template <typename... Components>
-ECSEngine<Components...>::~ECSEngine() {}
-
-// Written with help of Cursor
 /**
- * Run the game loop until the window closes or a system requests exit.
- * Each frame processes events, clears the window, runs the systems, and displays the frame.
+ * Run the top scene once per frame until the window closes or every scene is done.
+ * Scene pushes and pops requested during a frame are applied before the next frame.
  */
 template <typename... Components>
 void ECSEngine<Components...>::Run() {
     std::shared_ptr<sf::RenderWindow> window = mWindowManager.GetWindow();
     while (window->isOpen()) {
-        if (!ProcessEvents()) break;
-        if (!running && !step) continue;
+        ApplySceneChanges();
+        if (mScenes.empty()) break;
 
-        step = false;
+        std::shared_ptr<SceneView<Components...>> scene = mScenes.back();
+        if (!ProcessEvents(*scene)) break;
+
+        // TODO: decide whether scenes below the top keep drawing (e.g. gameplay under pause).
         window->clear();
-        if (!mSystemManager.Run(this)) break;
-        if (debug) DebugDraw();
+        if (scene->DoOneFrame(this) == kSceneDone) PopScene();
+        if (debug) DebugDraw(*scene);
         window->display();
     }
 }
 
 /**
- * Handle window events and copy key presses and releases into every InputComponent.
+ * Apply the pops, then the pushes, requested since the last frame.
+ */
+template <typename... Components>
+void ECSEngine<Components...>::ApplySceneChanges() {
+    for (; mPendingPops > 0 && !mScenes.empty(); --mPendingPops) mScenes.pop_back();
+    mPendingPops = 0;
+    for (auto& scene : mNewScenes) mScenes.push_back(std::move(scene));
+    mNewScenes.clear();
+}
+
+/**
+ * Handle window events and copy key presses and releases into every InputComponent of a scene.
  * The grave key (`) toggles debug drawing.
+ * @param scene The scene receiving the input.
  * @return False if the window was closed, true otherwise.
  */
 template <typename... Components>
-bool ECSEngine<Components...>::ProcessEvents() {
+bool ECSEngine<Components...>::ProcessEvents(SceneView<Components...>& scene) {
     std::shared_ptr<sf::RenderWindow> window = mWindowManager.GetWindow();
-    auto& inputs = mEntityManager.template GetComponentStorage<InputComponent>();
+    auto& inputs = scene.GetEntityManager().template GetComponentStorage<InputComponent>();
 
     auto setKey = [&](sf::Keyboard::Scancode scancode, bool down) {
         const auto idx = static_cast<std::size_t>(scancode);
@@ -168,7 +190,6 @@ bool ECSEngine<Components...>::ProcessEvents() {
         }
         if (const auto* pressed = event->getIf<sf::Event::KeyPressed>()) {
             setKey(pressed->scancode, true);
-            // optional: pause / step / debug toggles here
             if (pressed->scancode == sf::Keyboard::Scan::Grave) {
                 debug = 1 - debug;
             }
@@ -183,22 +204,24 @@ bool ECSEngine<Components...>::ProcessEvents() {
 
 // Written with help of Cursor
 /**
- * Draw an outline around the collision box of every entity with a location.
+ * Draw an outline around the collision box of every entity in a scene.
+ * @param scene The scene to draw collision boxes for.
  */
 template <typename... Components>
-void ECSEngine<Components...>::DebugDraw() {
-    for (const Entity& entity : mEntityManager) {
+void ECSEngine<Components...>::DebugDraw(SceneView<Components...>& scene) {
+    auto& entityManager = scene.GetEntityManager();
+    auto& windowManager = scene.GetWindowManager();
+    for (const Entity& entity : entityManager) {
         auto id = entity.GetID();
-        if (!mEntityManager.IsValid(id)) continue;
-        if (!mEntityManager.template HasComponent<CollisionComponent>(id)) continue;
-        if (!mEntityManager.template HasComponent<LocationComponent>(id)) continue;
-        const auto& collision = mEntityManager.template GetComponent<CollisionComponent>(id);
-        const auto& location = mEntityManager.template GetComponent<LocationComponent>(id);
+        if (!entityManager.IsValid(id)) continue;
+        if (!entityManager.template HasComponent<CollisionComponent>(id)) continue;
+        if (!entityManager.template HasComponent<LocationComponent>(id)) continue;
+        const auto& collision = entityManager.template GetComponent<CollisionComponent>(id);
+        const auto& location = entityManager.template GetComponent<LocationComponent>(id);
         Rect box = collision.collisionBox;
         box.topLeft += location.loc;
-        // optional if camera is set:
-        box = mWindowManager.WorldToWindow(box);
-        mWindowManager.DebugFrameRect(box, 255, 255, 255, 200);
+        box = windowManager.WorldToWindow(box);
+        windowManager.DebugFrameRect(box, 255, 255, 255, 200);
     }
 }
 

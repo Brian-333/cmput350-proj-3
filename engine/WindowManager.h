@@ -14,6 +14,7 @@ namespace ECSEngine {
 class WindowManager {
 public:
     WindowManager(unsigned int width, unsigned int height, const std::string& title);
+    explicit WindowManager(std::shared_ptr<sf::RenderWindow> window);
     ~WindowManager() = default;
     std::shared_ptr<sf::RenderWindow> GetWindow() const;
     Rect GetWindowBounds() const;

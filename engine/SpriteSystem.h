@@ -34,13 +34,16 @@ public:
     /**
      * Draw each sprite at its entity's location, converting world-space sprites to the window.
      * Note: ECSEngine::Run owns clear() and display(), so DebugDraw can draw after this system.
-     * @param engine The engine view used to access the entity, sprite, and window managers.
+     * TODO: batch into an sf::VertexArray per layer and shader using SpriteManager::GetTexture(),
+     * apply parallax per layer, and advance animations.
+     * @param engine The engine view used to access the sprite manager.
+     * @param scene The scene view used to access the entity, window, and shader managers.
      * @return kContinue to keep the engine running.
      */
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto& entityManager = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto& entityManager = scene->GetEntityManager();
         auto& spriteManager = engine->GetSpriteManager();
-        auto& windowManager = engine->GetWindowManager();
+        auto& windowManager = scene->GetWindowManager();
         auto window = windowManager.GetWindow();
 
         for (const Entity& entity : entityManager) {

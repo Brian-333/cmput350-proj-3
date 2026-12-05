@@ -12,6 +12,18 @@ WindowManager::WindowManager(unsigned int width, unsigned int height, const std:
     : mWindow(std::make_shared<sf::RenderWindow>(sf::VideoMode({width, height}), title)),
       mWorldUnitsPerPixel(1.0f) {}
 
+// Written with help of Cursor.
+// Prompt: Create the template files from the project spec for the changes
+/**
+ * Share an existing window with its own camera, starting at a 1:1 scale showing the whole window.
+ * Used by each scene so that every scene draws to the engine's window.
+ * @param window The window to draw to.
+ */
+WindowManager::WindowManager(std::shared_ptr<sf::RenderWindow> window)
+    : mWindow(std::move(window)), mWorldUnitsPerPixel(1.0f) {
+    mWorldCameraRect = GetWindowBounds();
+}
+
 /**
  * Get the window.
  * @return The window.

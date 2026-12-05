@@ -35,12 +35,12 @@ public:
 
     /**
      * Update every camera's position from its followed entity and set the window view.
-     * @param engine The engine view used to access the entity and window managers.
+     * @param scene The scene view used to access the entity and window managers.
      * @return kContinue to keep the engine running.
      */
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto& entityManager = engine->GetEntityManager();
-        auto& windowManager = engine->GetWindowManager();
+    tSystemReturn Run(EngineView<Components...>*, SceneView<Components...>* scene) override {
+        auto& entityManager = scene->GetEntityManager();
+        auto& windowManager = scene->GetWindowManager();
 
         // Loop through all entities with CameraFollower component
         for (const Entity& entity : entityManager) {

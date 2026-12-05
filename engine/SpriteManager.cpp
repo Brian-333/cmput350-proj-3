@@ -3,12 +3,19 @@
 namespace ECSEngine {
 
 /**
+ * Create an empty sprite manager with an empty sprite sheet.
+ */
+SpriteManager::SpriteManager() : mRowMinY(0), mRowMaxY(0), mColMinX(0) {}
+
+/**
  * Register a sprite cut from a texture. Each texture file is only loaded once.
  * @param texturePath The path to the texture file.
  * @param sourceRect The area of the texture to use for the sprite, in pixels.
  * @return The ID of the new sprite.
  */
 SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Rect& sourceRect) {
+    // TODO: copy sourceRect into the next free spot in mTexture (tracked by mRowMinY, mRowMaxY,
+    // mColMinX), dedupe with mSpriteMap, and point the new sprite at mTexture.
     sf::IntRect intRect(
         {static_cast<int>(sourceRect.topLeft.x), static_cast<int>(sourceRect.topLeft.y)},
         {static_cast<int>(sourceRect.width), static_cast<int>(sourceRect.height)});

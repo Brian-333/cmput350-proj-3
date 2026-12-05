@@ -33,11 +33,12 @@ public:
     /**
      * Push dynamic entities out of static tiles, update their contact flags, handle spikes,
      * star collection and star bounces, and trigger camera shakes and landing sounds.
-     * @param engine The engine view used to access the entity and sound managers.
+     * @param engine The engine view used to access the sound manager.
+     * @param scene The scene view used to access the entity manager.
      * @return kContinue to keep the engine running.
      */
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto& em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto& em = scene->GetEntityManager();
         auto& collisions = em.template GetComponentStorage<CollisionComponent>();
 
         // Getting only dynamic ids

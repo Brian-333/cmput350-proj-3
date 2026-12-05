@@ -1,7 +1,9 @@
 #pragma once
 
+#include <iostream>
+#include <memory>
+#include <string>
 #include <vector>
-// #include "ECSEngine.h"
 
 namespace ECSEngine {
 
@@ -10,8 +12,11 @@ enum tSystemReturn { kContinue, kExit };
 template <typename... Components>
 class EngineView;
 
+template <typename... Components>
+class SceneView;
+
 /**
- * The base class for all systems. A system runs once per frame.
+ * The base class for all systems. A system runs once per frame in the scene it was added to.
  */
 template <typename... Components>
 class System {
@@ -20,10 +25,14 @@ public:
 
     /**
      * Run the system for one frame.
-     * @param scene The engine view used to access the managers.
-     * @return kExit to stop the engine, kContinue otherwise.
+     * @param engine The engine view, used for shared managers (sprites, sounds) and to push or
+     * pop scenes. Only valid for the duration of this call.
+     * @param scene The scene this system belongs to, used for its entity, window, shader, and
+     * system managers. Only valid for the duration of this call.
+     * @return kExit to end the scene, kContinue otherwise.
      */
-    virtual tSystemReturn Run(EngineView<Components...>* scene) = 0;
+    virtual tSystemReturn Run(EngineView<Components...>* engine,
+                              SceneView<Components...>* scene) = 0;
 
     /**
      * Get the name of the system.
@@ -33,28 +42,29 @@ public:
 };
 
 /**
- * Owns the systems and runs them in the order they were added.
+ * Owns the systems of a scene and runs them in the order they were added.
  */
 template <typename... Components>
 class SystemManager {
 public:
     /**
      * Run every system once, stopping early if a system requests exit.
-     * @param scene The engine view passed to each system.
-     * @return False if a system requested exit, true otherwise.
+     * @param engine The engine view passed to each system.
+     * @param scene The scene passed to each system.
+     * @return kExit if a system requested exit, kContinue otherwise.
      */
-    bool Run(EngineView<Components...>* scene) {
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) {
         for (auto& system : mSystems) {
-            if (system->Run(scene) == kExit)  // system wants to exit
-            {
+            if (system->Run(engine, scene) == kExit) {
                 std::cout << system->GetName() << " requested exit from system manager\n";
-                return false;
+                return kExit;
             }
         }
-        return true;
+        return kContinue;
     }
+
     /**
-     * Add a system to run after the existing systems.
+     * Add a system to run after the existing systems. The manager takes ownership.
      * @param system The system to add.
      */
     void AddSystem(std::unique_ptr<System<Components...>>&& system) {

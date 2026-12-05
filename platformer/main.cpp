@@ -30,6 +30,7 @@ std::string gResourcePath = "../assets/";
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
+using Scene = ECSEngine::SceneView<COMPONENTS>;
 
 struct mapTile {
     std::string symbol;
@@ -38,9 +39,9 @@ struct mapTile {
     ECSEngine::Rect box;
 };
 
-void LoadMap(Engine& engine, const std::string& path, const std::string& file,
+void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file,
              const ECSEngine::SpriteID starId) {
-    auto& em = engine.GetEntityManager();
+    auto& em = scene.GetEntityManager();
     auto& sm = engine.GetSpriteManager();
 
     std::ifstream loadedMap(path + file);
@@ -161,15 +162,16 @@ int main(int argc, char* argv[]) {
     soundM.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "playerLand", 50.f);
     soundM.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "wallSlide", 50.f);
 
-    auto& em = engine.GetEntityManager();
+    auto gameScene = engine.MakeScene();
+    auto& em = gameScene->GetEntityManager();
     auto& spriteM = engine.GetSpriteManager();
-    auto& sm = engine.GetSystemManager();
+    auto& sm = gameScene->GetSystemManager();
     auto starSpriteId = spriteM.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png",
                                                 {{640, 320}, 64, 64});
 
     // Load maps
-    LoadMap(engine, gResourcePath, "sky.map", starSpriteId);
-    LoadMap(engine, gResourcePath, "world.map", starSpriteId);
+    LoadMap(engine, *gameScene, gResourcePath, "sky.map", starSpriteId);
+    LoadMap(engine, *gameScene, gResourcePath, "world.map", starSpriteId);
 
     // Place player
     ECSEngine::Point2D playerSpawn({832, 512});
@@ -249,6 +251,7 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
 
+    engine.AddScene(gameScene);
     engine.Run();
     return 0;
 }

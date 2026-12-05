@@ -23,11 +23,11 @@ public:
 
     /**
      * Set the texture of each digit entity to match the score.
-     * @param engine The engine view used to access the entity manager.
+     * @param scene The scene view used to access the entity manager.
      * @return kContinue to keep the engine running.
      */
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto& em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>*, SceneView<Components...>* scene) override {
+        auto& em = scene->GetEntityManager();
 
         // we only need the score component
         auto& scores = em.template GetComponentStorage<ScoreComponent>();

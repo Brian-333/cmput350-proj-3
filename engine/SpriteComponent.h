@@ -1,25 +1,37 @@
 #pragma once
 
-#include <bitset>
-#include <unordered_map>
+#include <string>
 
 #include "MathUtil.h"
 #include "SpriteManager.h"
-#include <SFML/Graphics/Sprite.hpp>
-#include <SFML/Graphics/Texture.hpp>
 
 namespace ECSEngine {
 
+// Written with help of Cursor.
+// Prompt: Create the template files from the project spec for the changes
 /**
  * A sprite drawn for an entity. The bounds are relative to the entity location,
  * so the sprite is only drawn if the entity also has a LocationComponent.
+ *
+ * Animations are a run of consecutive SpriteIDs starting at firstFrame. The sprite system advances
+ * textureID through them every frameDuration frames.
  */
 class SpriteComponent {
 public:
     SpriteID textureID;
     Rect bounds;
     bool worldSpace;  // If false, this sprite is drawn in screen space instead of world space
-private:
+
+    // Draw order and parallax: higher layers draw on top. Layer 0 moves with the world.
+    int layer = 0;
+    // Name of the shader in the scene's ShaderManager. Empty to draw without a shader.
+    std::string shader = "";
+
+    SpriteID firstFrame = 0;
+    int frameCount = 1;      // 1 for a still sprite
+    int frameDuration = 1;   // In engine frames
+    int frameTimer = 0;      // Engine frames since the last frame change
+    bool loop = true;        // If false, stops on the last frame
 };
 
 }  // namespace ECSEngine

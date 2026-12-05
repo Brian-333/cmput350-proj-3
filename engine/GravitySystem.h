@@ -29,11 +29,12 @@ public:
 
     /**
      * Add gravity to each entity's velocity, cap the fall speed, and handle wall sliding.
-     * @param engine The engine view used to access the entity and sound managers.
+     * @param engine The engine view used to access the sound manager.
+     * @param scene The scene view used to access the entity manager.
      * @return kContinue to keep the engine running.
      */
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto& em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto& em = scene->GetEntityManager();
 
         for (const Entity& entity : em) {
             auto id = entity.GetID();
