@@ -133,8 +133,6 @@ public:
             if (!input.keydown[Key::Z] && movement.velocity.y < 0) {
                 movement.velocity.y *= 0.5f;
             }
-
-            input.lastKeydown = input.keydown;
         }
         return kContinue;
     }

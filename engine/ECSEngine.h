@@ -154,19 +154,37 @@ void ECSEngine<Components...>::Run() {
     }
 }
 
+// Written with help of Cursor.
+// Prompt: make the step 0 engine changes (input edge detection and stuck keys on scene switch)
 /**
  * Apply the pops, then the pushes, requested since the last frame.
+ * If a different scene ends up on top, its key states are cleared, since it missed the key
+ * presses and releases that went to other scenes while it was not on top.
  */
 template <typename... Components>
 void ECSEngine<Components...>::ApplySceneChanges() {
+    if (mPendingPops == 0 && mNewScenes.empty()) return;
+    std::shared_ptr<SceneView<Components...>> oldTop = GetScene();
+
     for (; mPendingPops > 0 && !mScenes.empty(); --mPendingPops) mScenes.pop_back();
     mPendingPops = 0;
     for (auto& scene : mNewScenes) mScenes.push_back(std::move(scene));
     mNewScenes.clear();
+
+    std::shared_ptr<SceneView<Components...>> newTop = GetScene();
+    if (!newTop || newTop == oldTop) return;
+    auto& inputs = newTop->GetEntityManager().template GetComponentStorage<InputComponent>();
+    for (std::size_t i = 0; i < inputs.mStorage.size(); ++i) {
+        if (!inputs.valid(i)) continue;
+        inputs[i].keydown.reset();
+        inputs[i].lastKeydown.reset();
+    }
 }
 
 /**
  * Handle window events and copy key presses and releases into every InputComponent of a scene.
+ * Each InputComponent's lastKeydown is set to the previous frame's keydown first, so any system
+ * in any scene can detect a key press with keydown && !lastKeydown.
  * The grave key (`) toggles debug drawing.
  * @param scene The scene receiving the input.
  * @return False if the window was closed, true otherwise.
@@ -175,6 +193,9 @@ template <typename... Components>
 bool ECSEngine<Components...>::ProcessEvents(SceneView<Components...>& scene) {
     std::shared_ptr<sf::RenderWindow> window = mWindowManager.GetWindow();
     auto& inputs = scene.GetEntityManager().template GetComponentStorage<InputComponent>();
+    for (std::size_t i = 0; i < inputs.mStorage.size(); ++i) {
+        if (inputs.valid(i)) inputs[i].lastKeydown = inputs[i].keydown;
+    }
 
     auto setKey = [&](sf::Keyboard::Scancode scancode, bool down) {
         const auto idx = static_cast<std::size_t>(scancode);
