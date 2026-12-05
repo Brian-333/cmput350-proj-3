@@ -11,7 +11,7 @@ wizard who shoots magic bolts at enemies that chase them, fighting through the l
 ## Game
 
 Main menu → level → reach the exit portal to win. Enemies chase the player and deal contact/melee
-damage; the player shoots them with magic bolts. Losing all health sends you to the game over screen
+damage, and swarms of wraiths flock through the sky and dive at the player. The player shoots them with magic bolts. Losing all health sends you to the game over screen
 (retry or return to menu). `Esc` pauses at any time.
 
 ## Building and Running
@@ -116,6 +116,14 @@ Assets are copied into the build directory at configure time, so re-run `cmake` 
 
 ## Asset Credits
 
-| Asset | Source | License |
-| --- | --- | --- |
-| `spritesheet-*-default.png`, sounds in `assets/` | Kenney (kenney.nl) | CC0 |
+| Asset | Used for | Source | License |
+| --- | --- | --- | --- |
+| Free Wizard Sprite Sheets Pixel Art (3 wizards: idle, walk, run, jump, 2 attacks, charge, special, hurt, dead; 128 px tall) | Player wizard | [CraftPix](https://craftpix.net/freebies/free-wizard-sprite-sheets-pixel-art/) | [CraftPix freebie license](https://craftpix.net/file-licenses/) |
+| Free Skeleton Pixel Art Sprite Sheets (sword, spear, and archer skeletons: walk, run, 3 attacks, protect, hurt, dead; 128 px tall) | Melee enemies | [CraftPix](https://craftpix.net/freebies/free-skeleton-pixel-art-sprite-sheets/) | [CraftPix freebie license](https://craftpix.net/file-licenses/) |
+| Free Execution Grounds 2D Platformer Tileset (ground, brick, and bridge tiles, 2 parallax background layers, props, crate, barrel, spikes, pickups) | Level tiles, backgrounds, destructibles, pickups | [CraftPix](https://craftpix.net/freebies/free-execution-grounds-2d-platformer-tileset/) | [CraftPix freebie license](https://craftpix.net/file-licenses/) |
+| Free Wraith Tiny Style 2D Sprites (3 wraith variants: idle, walking, attacking, casting spells, taunt, hurt, dying; separate 520x420 PNG frames) | Flocking sky swarm | [CraftPix](https://craftpix.net/freebies/free-wraith-tiny-style-2d-sprites/) | [CraftPix freebie license](https://craftpix.net/file-licenses/) |
+| `spritesheet-*-default.png`, sounds in `assets/` | Placeholder art and SFX | Kenney (kenney.nl) | CC0 |
+
+The CraftPix freebie license allows use in personal and commercial games, and attribution is not required
+(we credit them anyway). The art files themselves must not be redistributed or resold, so keep the repo
+private and commit only the PNGs the game actually loads, never the PSD/AI/EPS source files.
