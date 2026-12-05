@@ -7,16 +7,18 @@
 
 namespace ECSEngine {
 
-// The sprite rectangle is relative to the entity location in the world
-// This is only defined if an entity also has a LocationComponent.
+/**
+ * A spawner that creates entities at its location on a timer.
+ * Spawning only happens if the entity also has a LocationComponent.
+ */
 class SpawnComponent {
 public:
-    EntityID entityID;  // The entity that this spawn component is attached to
-    std::string spawnType;
-    SpriteID spawnTextureID;
-    int timeToNextSpawn;
-    int timeBetweenSpawns;  // in frames
-    int totalSpawns;
+    EntityID entityID;        // The entity that this spawn component is attached to
+    std::string spawnType;    // The kind of entity to spawn (e.g. "star")
+    SpriteID spawnTextureID;  // The texture given to spawned entities
+    int timeToNextSpawn;      // in frames
+    int timeBetweenSpawns;    // in frames
+    int totalSpawns;          // Spawns remaining
 
 private:
 };

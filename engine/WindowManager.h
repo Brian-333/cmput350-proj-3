@@ -8,6 +8,9 @@
 
 namespace ECSEngine {
 
+/**
+ * Owns the window and converts between world and window coordinates for the camera.
+ */
 class WindowManager {
 public:
     WindowManager(unsigned int width, unsigned int height, const std::string& title);
@@ -34,6 +37,8 @@ public:
 
 private:
     std::shared_ptr<sf::RenderWindow> mWindow;
+    Rect mWorldCameraRect;  // All in world coordinates
+    float mWorldUnitsPerPixel;
 };
 
 }  // namespace ECSEngine
