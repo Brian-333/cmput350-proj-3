@@ -1,0 +1,12 @@
+Asset credits
+
+Kenney (kenney.nl), CC0:
+  spritesheet-*-default.png, *.ogg
+
+CraftPix.net (free license, https://craftpix.net/file-licenses/):
+  wizard/      Free Wizard Sprite Sheets Pixel Art (Wanderer Magician)
+  skeleton/    Free Skeleton Pixel Art Sprite Sheets
+  level/       Free Execution Grounds 2D Platformer Tileset
+
+Wizard and skeleton PNGs are horizontal strips of 128x128 frames
+(frame count = image width / 128).
