@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -73,7 +74,7 @@ public:
 
 /**
  * The engine. Owns the window, the shared managers, and a stack of scenes, and runs the top scene
- * once per frame.
+ * once per frame. Overlay scenes (see tSceneMode) also draw, and optionally run, the scenes below.
  */
 template <typename... Components>
 class ECSEngine : public EngineView<Components...> {
@@ -104,6 +105,7 @@ public:
 
 private:
     void ApplySceneChanges();
+    void ClearInput(SceneView<Components...>& scene);
     bool ProcessEvents(SceneView<Components...>& scene);
     void DebugDraw(SceneView<Components...>& scene);
 
@@ -114,6 +116,8 @@ private:
 
     std::vector<std::shared_ptr<SceneView<Components...>>> mScenes;
     std::vector<std::shared_ptr<SceneView<Components...>>> mNewScenes;
+    // Scenes that returned kSceneDone this frame, removed before the next frame.
+    std::vector<std::shared_ptr<SceneView<Components...>>> mDoneScenes;
     std::size_t mPendingPops = 0;
 
     int debug = 0;
@@ -132,8 +136,14 @@ ECSEngine<Components...>::ECSEngine(unsigned int width, unsigned int height,
     mWindowManager.GetWindow()->setFramerateLimit(60);
 }
 
+// Written with help of Cursor.
+// Prompt: two options for overlay scenes: a pause menu that freezes the game below it, and an
+// inventory that lets the game below keep running.
 /**
- * Run the top scene once per frame until the window closes or every scene is done.
+ * Run the scene stack once per frame until the window closes or every scene is done.
+ * Each frame, scenes are drawn bottom to top starting from the highest kSceneOpaque scene (or the
+ * bottom of the stack). A visible scene is updated if every scene above it is kSceneOverlayRun;
+ * otherwise it is paused and only its draw systems run. Only the top scene receives input.
  * Scene pushes and pops requested during a frame are applied before the next frame.
  */
 template <typename... Components>
@@ -143,13 +153,28 @@ void ECSEngine<Components...>::Run() {
         ApplySceneChanges();
         if (mScenes.empty()) break;
 
-        std::shared_ptr<SceneView<Components...>> scene = mScenes.back();
-        if (!ProcessEvents(*scene)) break;
+        std::shared_ptr<SceneView<Components...>> top = mScenes.back();
+        if (!ProcessEvents(*top)) break;
 
-        // TODO: decide whether scenes below the top keep drawing (e.g. gameplay under pause).
+        std::size_t firstVisible = mScenes.size() - 1;
+        while (firstVisible > 0 && mScenes[firstVisible]->GetMode() != kSceneOpaque) {
+            --firstVisible;
+        }
+        std::size_t firstRunning = mScenes.size() - 1;
+        while (firstRunning > firstVisible &&
+               mScenes[firstRunning]->GetMode() == kSceneOverlayRun) {
+            --firstRunning;
+        }
+
         window->clear();
-        if (scene->DoOneFrame(this) == kSceneDone) PopScene();
-        if (debug) DebugDraw(*scene);
+        for (std::size_t i = firstVisible; i < mScenes.size(); ++i) {
+            if (i < firstRunning) {
+                mScenes[i]->DrawOneFrame(this);
+            } else if (mScenes[i]->DoOneFrame(this) == kSceneDone) {
+                mDoneScenes.push_back(mScenes[i]);
+            }
+        }
+        if (debug) DebugDraw(*top);
         window->display();
     }
 }
@@ -157,23 +182,40 @@ void ECSEngine<Components...>::Run() {
 // Written with help of Cursor.
 // Prompt: make the step 0 engine changes (input edge detection and stuck keys on scene switch)
 /**
- * Apply the pops, then the pushes, requested since the last frame.
- * If a different scene ends up on top, its key states are cleared, since it missed the key
- * presses and releases that went to other scenes while it was not on top.
+ * Apply the pops, then remove the scenes that returned kSceneDone, then apply the pushes
+ * requested since the last frame. A done scene that was already popped is not removed twice.
+ * If a different scene ends up on top, the key states of the old and new top scenes are cleared:
+ * the new top missed the key presses and releases that went to other scenes, and the old top
+ * would otherwise keep acting on keys held when it was covered (it may keep running under a
+ * kSceneOverlayRun scene).
  */
 template <typename... Components>
 void ECSEngine<Components...>::ApplySceneChanges() {
-    if (mPendingPops == 0 && mNewScenes.empty()) return;
+    if (mPendingPops == 0 && mDoneScenes.empty() && mNewScenes.empty()) return;
     std::shared_ptr<SceneView<Components...>> oldTop = GetScene();
 
     for (; mPendingPops > 0 && !mScenes.empty(); --mPendingPops) mScenes.pop_back();
     mPendingPops = 0;
+    std::erase_if(mScenes, [this](const auto& scene) {
+        return std::find(mDoneScenes.begin(), mDoneScenes.end(), scene) != mDoneScenes.end();
+    });
+    mDoneScenes.clear();
     for (auto& scene : mNewScenes) mScenes.push_back(std::move(scene));
     mNewScenes.clear();
 
     std::shared_ptr<SceneView<Components...>> newTop = GetScene();
-    if (!newTop || newTop == oldTop) return;
-    auto& inputs = newTop->GetEntityManager().template GetComponentStorage<InputComponent>();
+    if (newTop == oldTop) return;
+    if (oldTop) ClearInput(*oldTop);
+    if (newTop) ClearInput(*newTop);
+}
+
+/**
+ * Release every key in every InputComponent of a scene.
+ * @param scene The scene whose input is cleared.
+ */
+template <typename... Components>
+void ECSEngine<Components...>::ClearInput(SceneView<Components...>& scene) {
+    auto& inputs = scene.GetEntityManager().template GetComponentStorage<InputComponent>();
     for (std::size_t i = 0; i < inputs.mStorage.size(); ++i) {
         if (!inputs.valid(i)) continue;
         inputs[i].keydown.reset();

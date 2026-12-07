@@ -39,6 +39,13 @@ public:
      * @return The name of the system.
      */
     virtual const std::string& GetName() const = 0;
+
+    /**
+     * Whether this system only draws. Draw systems still run while their scene is paused by an
+     * overlay, so they must not change any game state.
+     * @return True for draw systems, false otherwise.
+     */
+    virtual bool IsDrawSystem() const { return false; }
 };
 
 /**
@@ -61,6 +68,17 @@ public:
             }
         }
         return kContinue;
+    }
+
+    /**
+     * Run only the draw systems once, in the order they were added.
+     * @param engine The engine view passed to each system.
+     * @param scene The scene passed to each system.
+     */
+    void Draw(EngineView<Components...>* engine, SceneView<Components...>* scene) {
+        for (auto& system : mSystems) {
+            if (system->IsDrawSystem()) system->Run(engine, scene);
+        }
     }
 
     /**

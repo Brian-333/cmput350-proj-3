@@ -32,6 +32,12 @@ public:
     }
 
     /**
+     * The sprite system only draws, so it keeps drawing while its scene is paused.
+     * @return True.
+     */
+    bool IsDrawSystem() const override { return true; }
+
+    /**
      * Draw each sprite at its entity's location, converting world-space sprites to the window.
      * Note: ECSEngine::Run owns clear() and display(), so DebugDraw can draw after this system.
      * TODO: batch into an sf::VertexArray per layer and shader using SpriteManager::GetTexture(),
