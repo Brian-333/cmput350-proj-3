@@ -8,13 +8,18 @@
 #include "CollisionLateSystem.h"
 #include "CollisionSystem.h"
 #include "ECSEngine.h"
+#include "EnemyAISystem.h"
+#include "EnemyComponent.h"
 #include "EntityManager.h"
 #include "GravitySystem.h"
+#include "HealthComponent.h"
+#include "HealthSystem.h"
 #include "InputComponent.h"
 #include "InputSystem.h"
 #include "LocationComponent.h"
 #include "MathUtil.h"
 #include "MovementSystem.h"
+#include "ProjectileComponent.h"
 #include "ScoreComponent.h"
 #include "ScoreSystem.h"
 #include "ShooterComponent.h"
@@ -31,7 +36,8 @@ std::string gResourcePath = "../assets/";
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, \
-        ECSEngine::ShooterComponent
+        ECSEngine::ShooterComponent, ECSEngine::HealthComponent, ECSEngine::EnemyComponent, \
+        ECSEngine::ProjectileComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 
@@ -201,6 +207,33 @@ int main(int argc, char* argv[]) {
     em.AddComponent(playerId, shooter);
     em.AddComponent(playerId, ECSEngine::RespawnComponent{playerSpawn});
 
+    // Temporary test enemy
+    ECSEngine::Point2D enemySpawn({1408, 480});
+    auto enemySprite =
+        spriteM.RegisterTexture(gResourcePath + "skeleton/warrior/walk.png", {{0, 0}, 128, 128});
+
+    auto enemyId = em.CreateEntity("skeleton");
+    em.AddComponent(enemyId, ECSEngine::LocationComponent{enemySpawn});
+    em.AddComponent(enemyId, ECSEngine::MovementComponent{{0, 0}});
+    em.AddComponent(enemyId, ECSEngine::GravityComponent{{0.f, 0.5f}, 0});
+
+    ECSEngine::CollisionComponent enemyC{};
+    enemyC.collisionBox = {{27, 30}, 92, 114};
+    enemyC.previousCollisionBox = enemyC.collisionBox;
+    enemyC.previousCollisionBox.topLeft += enemySpawn;
+    em.AddComponent(enemyId, enemyC);
+
+    em.AddComponent(enemyId, ECSEngine::SpriteComponent{enemySprite, {{0, 0}, 144, 144}, true});
+    em.AddComponent(enemyId, ECSEngine::HealthComponent{3, 3});
+
+    ECSEngine::EnemyComponent enemy{};
+    enemy.entityId = enemyId;
+    enemy.detectRange = 400.f;
+    enemy.speed = 3.f;
+    enemy.contactDamage = 1;
+    em.AddComponent(enemyId, enemy);
+    em.AddComponent(playerId, ECSEngine::HealthComponent{5, 5});
+
     // Projectile sprites (first frame of the magic sphere strip for now)
     auto boltSprite =
         spriteM.RegisterTexture(gResourcePath + "wizard/magic_sphere.png", {{0, 0}, 128, 128});
@@ -255,9 +288,11 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ShootSystem<COMPONENTS>>(boltSprite, heavySprite));
+    sm.AddSystem(std::make_unique<ECSEngine::EnemyAISystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::HealthSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());

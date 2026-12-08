@@ -25,7 +25,7 @@ struct ShotDef {
 };
 
 const ShotDef kBoltShot{14.f, 0.08f, 1, 0.f, 90, 24.f};
-const ShotDef kHeavyShot{9.f, 0.25f, 3, 150.f, 150, 48.f};
+const ShotDef kHeavyShot{9.f, 0.08f, 3, 150.f, 150, 48.f};
 
 /**
  * Shooting state for an entity that can fire projectiles.

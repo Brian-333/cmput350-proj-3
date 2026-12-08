@@ -162,6 +162,17 @@ loop Damon had started writing.
 - `engine/CollisionSystem.h`: projectiles are removed on hitting a static tile or a non-player
   dynamic entity, and ignore the player and other projectiles
 
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> Can you place a temp enemy in the world for me
+
+**Code produced:**
+
+- `platformer/main.cpp`: temporary skeleton enemy (Location, Movement, Gravity, Collision,
+  Sprite, Health, and Enemy components)
+
 ## Team
 
 | Area | Owner |

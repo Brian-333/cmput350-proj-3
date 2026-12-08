@@ -39,6 +39,9 @@ set(ECS_COMPONENT_FILES
     SpawnComponent.h
     SpriteComponent.h
     ShooterComponent.h
+    HealthComponent.h
+    EnemyComponent.h
+    ProjectileComponent.h
 )
 
 set(ECS_SYSTEM_FILES
@@ -52,6 +55,8 @@ set(ECS_SYSTEM_FILES
     GravitySystem.h
     InputSystem.h
     ShootSystem.h
+    EnemyAISystem.h
+    HealthSystem.h
 )
 
 set(ECS_MANAGER_FILES
