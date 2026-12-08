@@ -107,6 +107,61 @@ Assets are copied into the build directory at configure time, so re-run `cmake` 
 | 15 | Documentation and compilation |
 | 15 | Bonus: (1) above and beyond, (2) scenes as full views |
 
+## AI Usage
+
+A reflection covering all AI usage is in [ABOUT.TXT](ABOUT.TXT).
+
+### Damon
+
+**Tool:** Claude (Opus 5.5), 2026-12-05
+
+**Prompt:**
+
+> Can you do all these short tasks for me so that i dont have to make the component file from scratch and attach it? you can add this as ai usage in the readme under my name with a prompt.
+
+The "short tasks" were the shooting setup Claude had described earlier in the same chat: a
+`ShooterComponent` (aim, charge, diagonal grace, cooldown, fire request), an `enum class tShot`,
+and a `ShotDef` struct for projectile tuning, plus arrow-key aiming with hold-to-charge in
+`InputSystem`.
+
+**Code produced:**
+
+- `engine/ShooterComponent.h`: `tShot`, `ShotDef`, `kBoltShot` / `kHeavyShot`, `ShooterComponent`
+- `engine/InputSystem.h`: shot constants; the aiming and charging block (marked with comments);
+  Escape check changed to trigger on press instead of hold
+- `platformer/main.cpp`: `ShooterComponent` included, added to `COMPONENTS`, and given to the player
+
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> incorporate this into what i currently have, no need for long comments
+
+"This" was the projectile spawn code Claude had shown for `ShootSystem`, to be merged into the
+loop Damon had started writing.
+
+**Code produced:**
+
+- `engine/ShootSystem.h`: body of the shooter loop (pick `ShotDef` and sprite, reset `fire`,
+  normalize aim, spawn the bullet centered on the player with Location, Movement, Gravity, and
+  Sprite components), `kShooterHalfSize`; fixed `!shooter.fire == tShot::kNone` and an `am` typo
+- `engine/ShooterComponent.h`: `entityId` field
+- `platformer/main.cpp`: player's `ShooterComponent` given its `entityId`
+
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> we should make the gravity a little list strict to the projectiles, also they should collide with things that have a collision box and should not pass through (unless its the player)
+
+**Code produced:**
+
+- `engine/ShooterComponent.h`: lower gravity for `kBoltShot` and `kHeavyShot`
+- `engine/CollisionComponent.h`: `projectile` flag
+- `engine/ShootSystem.h`: bullets get a `CollisionComponent` with `projectile = 1`
+- `engine/CollisionSystem.h`: projectiles are removed on hitting a static tile or a non-player
+  dynamic entity, and ignore the player and other projectiles
+
 ## Team
 
 | Area | Owner |

@@ -60,7 +60,7 @@ public:
             if (isPlayer) {
                 auto& input = em.template GetComponent<InputComponent>(id);
 
-                if (input.keydown[Key::Down] && movement.velocity.y > 0) {
+                if (input.keydown[Key::S] && movement.velocity.y > 0) {
                     accel.y = accel.y * kFastFallMultiplier;
                 }
             }
@@ -79,11 +79,11 @@ public:
                 bool sliding = false;
 
                 if (movement.velocity.y > kWallSlideSpeed && collision.onGround == 0 &&
-                    collision.onLeftWall == 1 && input.keydown[Key::Left]) {
+                    collision.onLeftWall == 1 && input.keydown[Key::A]) {
                     movement.velocity.y = kWallSlideSpeed;
                     sliding = true;
                 } else if (movement.velocity.y > kWallSlideSpeed && collision.onGround == 0 &&
-                           collision.onRightWall == 1 && input.keydown[Key::Right]) {
+                           collision.onRightWall == 1 && input.keydown[Key::D]) {
                     movement.velocity.y = kWallSlideSpeed;
                     sliding = true;
                 }

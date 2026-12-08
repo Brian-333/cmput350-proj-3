@@ -5,6 +5,7 @@
 #include "InputComponent.h"
 #include "Keyboard.h"
 #include "LocationComponent.h"
+#include "ShooterComponent.h"
 
 namespace ECSEngine {
 
@@ -16,6 +17,10 @@ const float kGroundRunAcceleration = 1;
 const float kAirRunAcceleration = 0.7f;
 const int kDashInterval = 60;  // frames between dashes (1 second at 60 fps)
 const int kDashFrames = 10;    // frames a dash lasts (gravity off, no speed clamp)
+const int kHeavyChargeFrames = 25;   // frames the aim keys must be held for a heavy shot
+const int kDiagonalGraceFrames = 6;  // frames a diagonal aim is kept after one key is released
+const int kBoltCooldown = 12;        // frames between bolts
+const int kHeavyCooldown = 45;       // frames after a heavy shot before the next shot
 
 /**
  * Turns player key input into running, jumping, wall jumping, and dashing.
@@ -60,24 +65,72 @@ public:
             auto& movement = em.template GetComponent<MovementComponent>(playerId);
             auto& collision = em.template GetComponent<CollisionComponent>(playerId);
 
+            bool jumpHeld = input.keydown[Key::Space] || input.keydown[Key::W];
+            bool jumpWasHeld = input.lastKeydown[Key::Space] || input.lastKeydown[Key::W];
+            bool jumpPressed = jumpHeld && !jumpWasHeld;
+
             float acceleration =
                 collision.onGround == 1 ? kGroundRunAcceleration : kAirRunAcceleration;
-            // Handle key inputs
-            if (input.keydown[Key::Left]) {
+
+            // Pause game (pressed this frame, not held)
+            if (input.keydown[Key::Escape] && !input.lastKeydown[Key::Escape]) {
+                // TODO: push the pause scene once the scene API exists
+            }
+
+            // --- Aiming and shot charging (AI-assisted by Claude, see README "AI Usage") ---
+            // Arrow keys aim. Holding builds charge; releasing fires a bolt (tap) or a heavy
+            // shot (held). ShootSystem spawns the projectile from shooter.fire.
+            if (em.template HasComponent<ShooterComponent>(playerId)) {
+                auto& shooter = em.template GetComponent<ShooterComponent>(playerId);
+
+                Point2D held{0.f, 0.f};
+                if (input.keydown[Key::Left]) held.x -= 1;
+                if (input.keydown[Key::Right]) held.x += 1;
+                if (input.keydown[Key::Up]) held.y -= 1;
+                if (input.keydown[Key::Down]) held.y += 1;
+                bool aiming = held.x != 0 || held.y != 0;
+
+                if (shooter.shotCooldown > 0) shooter.shotCooldown--;
+                if (shooter.diagonalGrace > 0) shooter.diagonalGrace--;
+
+                if (aiming) {
+                    bool diagonal = held.x != 0 && held.y != 0;
+                    if (diagonal) {
+                        shooter.aim = held;
+                        shooter.diagonalGrace = kDiagonalGraceFrames;
+                    } else if (shooter.diagonalGrace == 0) {
+                        // keys are rarely released on the same frame, so only drop a
+                        // diagonal once the grace period is over
+                        shooter.aim = held;
+                    }
+                    shooter.chargeFrames++;
+                } else if (shooter.chargeFrames > 0) {
+                    // aim keys were just released: fire
+                    if (shooter.shotCooldown == 0) {
+                        bool heavy = shooter.chargeFrames >= kHeavyChargeFrames;
+                        shooter.fire = heavy ? tShot::kHeavy : tShot::kBolt;
+                        shooter.shotCooldown = heavy ? kHeavyCooldown : kBoltCooldown;
+                    }
+                    shooter.chargeFrames = 0;
+                }
+            }
+            // --- end AI-assisted aiming ---
+
+            if (input.keydown[Key::A]) {
                 movement.velocity.x += -acceleration;
             }
-            if (input.keydown[Key::Right]) {
+            if (input.keydown[Key::D]) {
                 movement.velocity.x += acceleration;
             }
-            if (input.keydown[Key::Z] && !input.lastKeydown[Key::Z] && collision.onGround == 1) {
+            if (jumpPressed && collision.onGround == 1) {
                 movement.velocity.y = -kJumpVelocity;
                 engine->GetSoundManager().GetSound("playerJump").play();
-            } else if (input.keydown[Key::Z] && !input.lastKeydown[Key::Z] &&
+            } else if (jumpPressed &&
                        collision.onLeftWall == 1) {
                 movement.velocity.y = -kJumpVelocity;
                 movement.velocity.x = kWallJumpVelocity;
                 engine->GetSoundManager().GetSound("playerJump").play();
-            } else if (input.keydown[Key::Z] && !input.lastKeydown[Key::Z] &&
+            } else if (jumpPressed &&
                        collision.onRightWall == 1) {
                 movement.velocity.y = -kJumpVelocity;
                 movement.velocity.x = -kWallJumpVelocity;
@@ -88,17 +141,17 @@ public:
             if (input.lastDash < kDashInterval) {
                 input.lastDash++;
             }
-            if (input.keydown[Key::C] && !input.lastKeydown[Key::C] &&
+            if (input.keydown[Key::LShift] && !input.lastKeydown[Key::LShift] &&
                 input.lastDash >= kDashInterval) {
                 float direction = 0;
                 if (collision.onLeftWall == 1 && collision.onGround == 0) {
                     direction = 1;  // on a wall in the air: dash outward, away from it
                 } else if (collision.onRightWall == 1 && collision.onGround == 0) {
                     direction = -1;
-                } else if (input.keydown[Key::Left]) {
+                } else if (input.keydown[Key::A]) {
                     direction =
                         -1;  // otherwise dash where the player is pressing (even into a wall)
-                } else if (input.keydown[Key::Right]) {
+                } else if (input.keydown[Key::D]) {
                     direction = 1;
                 } else if (movement.velocity.x < 0) {
                     direction = -1;  // no key held: dash the way the player is already moving
@@ -127,10 +180,10 @@ public:
             if (!dashing && movement.velocity.x > kMaxRunVelocity) {
                 movement.velocity.x = kMaxRunVelocity;
             }
-            if (!dashing && !input.keydown[Key::Left] && !input.keydown[Key::Right]) {
+            if (!dashing && !input.keydown[Key::A] && !input.keydown[Key::D]) {
                 movement.velocity.x *= 0.8f;
             }
-            if (!input.keydown[Key::Z] && movement.velocity.y < 0) {
+            if (!jumpHeld && movement.velocity.y < 0) {
                 movement.velocity.y *= 0.5f;
             }
         }

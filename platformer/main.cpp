@@ -17,6 +17,8 @@
 #include "MovementSystem.h"
 #include "ScoreComponent.h"
 #include "ScoreSystem.h"
+#include "ShooterComponent.h"
+#include "ShootSystem.h"
 #include "SpawnComponent.h"
 #include "SpawnSystem.h"
 #include "SpriteComponent.h"
@@ -28,7 +30,8 @@ std::string gResourcePath = "../assets/";
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
-        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent
+        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, \
+        ECSEngine::ShooterComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 
@@ -193,7 +196,15 @@ int main(int argc, char* argv[]) {
 
     em.AddComponent(playerId, ECSEngine::SpriteComponent{playerSprite, {{0, 0}, 96, 96}, true});
     em.AddComponent(playerId, ECSEngine::InputComponent(playerId));
+    ECSEngine::ShooterComponent shooter{};
+    shooter.entityId = playerId;
+    em.AddComponent(playerId, shooter);
     em.AddComponent(playerId, ECSEngine::RespawnComponent{playerSpawn});
+
+    // Projectile sprites (first frame of the magic sphere strip for now)
+    auto boltSprite =
+        spriteM.RegisterTexture(gResourcePath + "wizard/magic_sphere.png", {{0, 0}, 128, 128});
+    auto heavySprite = boltSprite;
 
     // Place a star
     ECSEngine::Point2D starSpawn({512, 192});
@@ -243,6 +254,7 @@ int main(int argc, char* argv[]) {
     // Add all systems
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::ShootSystem<COMPONENTS>>(boltSprite, heavySprite));
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());

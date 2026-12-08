@@ -97,6 +97,12 @@ public:
                 if (overlapBox.width <= 0 || overlapBox.height <= 0) {
                     continue;
                 }
+                // projectiles are destroyed by anything solid
+                if (collisionC.projectile == 1) {
+                    em.RemoveEntity(id);
+                    break;
+                }
+
                 // check spike
                 if (tile.doesDamage == 1 && em.template HasComponent<RespawnComponent>(id)) {
                     auto& respawn = em.template GetComponent<RespawnComponent>(id);
@@ -220,6 +226,11 @@ public:
                 }
             }
 
+            // a projectile may have hit a tile and been removed above
+            if (!em.IsValid(id)) {
+                continue;
+            }
+
             // processing dyanmic with dynamic collisions
             for (const Entity& other : em) {
                 auto otherId = other.GetID();
@@ -258,6 +269,25 @@ public:
                 // AI assistance (Claude) was used for the collect and star vs star checks below
                 // check real collision
                 if (overlapBox.width <= 0 || overlapBox.height <= 0) {
+                    continue;
+                }
+
+                // projectiles pass through the player and each other, and are destroyed by
+                // anything else
+                if (collisionC.projectile == 1 || collisionOtherC.projectile == 1) {
+                    if (collisionC.projectile == 1 && collisionOtherC.projectile == 1) {
+                        continue;
+                    }
+                    EntityID bulletId = collisionC.projectile == 1 ? id : otherId;
+                    EntityID hitId = bulletId == id ? otherId : id;
+                    if (em.template HasComponent<InputComponent>(hitId)) {
+                        continue;
+                    }
+
+                    em.RemoveEntity(bulletId);
+                    if (bulletId == id) {
+                        break;
+                    }
                     continue;
                 }
 
