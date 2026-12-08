@@ -19,4 +19,9 @@ public:
 private:
 };
 
+struct HeartComponent {
+    EntityID entityId;
+    int index;
+};
+
 }  // namespace ECSEngine
