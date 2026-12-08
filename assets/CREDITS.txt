@@ -10,3 +10,6 @@ CraftPix.net (free license, https://craftpix.net/file-licenses/):
 
 Wizard and skeleton PNGs are horizontal strips of 128x128 frames
 (frame count = image width / 128).
+
+DejaVu Fonts (https://dejavu-fonts.github.io/), free license (Bitstream Vera derivative):
+  DejaVuSans.ttf

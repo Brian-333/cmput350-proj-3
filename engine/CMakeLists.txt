@@ -42,6 +42,7 @@ set(ECS_COMPONENT_FILES
     HealthComponent.h
     EnemyComponent.h
     ProjectileComponent.h
+    TextComponent.h
 )
 
 set(ECS_SYSTEM_FILES
@@ -58,6 +59,9 @@ set(ECS_SYSTEM_FILES
     EnemyAISystem.h
     HealthSystem.h
     ProjectileSystem.h
+    TextSystem.h
+    MenuSystem.h
+    GameStateSystem.h
 )
 
 set(ECS_MANAGER_FILES

@@ -11,6 +11,7 @@
 #include "EnemyAISystem.h"
 #include "EnemyComponent.h"
 #include "EntityManager.h"
+#include "GameStateSystem.h"
 #include "GravitySystem.h"
 #include "HealthComponent.h"
 #include "HealthSystem.h"
@@ -18,6 +19,7 @@
 #include "InputSystem.h"
 #include "LocationComponent.h"
 #include "MathUtil.h"
+#include "MenuSystem.h"
 #include "MovementSystem.h"
 #include "ProjectileComponent.h"
 #include "ProjectileSystem.h"
@@ -30,6 +32,8 @@
 #include "SpriteComponent.h"
 #include "SpriteManager.h"
 #include "SpriteSystem.h"
+#include "TextComponent.h"
+#include "TextSystem.h"
 
 std::string gResourcePath = "../assets/";
 #define COMPONENTS                                                                             \
@@ -38,9 +42,10 @@ std::string gResourcePath = "../assets/";
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, \
         ECSEngine::ShooterComponent, ECSEngine::HealthComponent, ECSEngine::EnemyComponent, \
-        ECSEngine::ProjectileComponent
+        ECSEngine::ProjectileComponent, ECSEngine::TextComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
+using View = ECSEngine::EngineView<COMPONENTS>;
 
 struct mapTile {
     std::string symbol;
@@ -49,7 +54,7 @@ struct mapTile {
     ECSEngine::Rect box;
 };
 
-void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file,
+void LoadMap(View& engine, Scene& scene, const std::string& path, const std::string& file,
              const ECSEngine::SpriteID starId) {
     auto& em = scene.GetEntityManager();
     auto& sm = engine.GetSpriteManager();
@@ -155,24 +160,7 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
     }
 }
 
-int main(int argc, char* argv[]) {
-    if (argc >= 3 && argv[1] == std::string("-path")) {
-        gResourcePath = argv[2];
-    }
-    std::cout << "Usage: " << argv[0] << " [-path resource_path]\n";
-    std::cout << "Using resource path: " << gResourcePath << "\n";
-
-    // Engine test code
-    Engine engine(1024, 768, "Test Engine");
-
-    // Load sounds
-    auto& soundM = engine.GetSoundManager();
-    soundM.RegisterSound(gResourcePath + "sfx_jump.ogg", "playerJump", 50.f);
-    soundM.RegisterSound(gResourcePath + "sfx_gem.ogg", "starCollect", 50.f);
-    soundM.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "playerLand", 50.f);
-    soundM.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "wallSlide", 50.f);
-    soundM.RegisterSound(gResourcePath + "error_008.ogg", "playerHurt", 50.f);
-
+std::shared_ptr<Scene> MakeGameScene(View& engine) {
     auto gameScene = engine.MakeScene();
     auto& em = gameScene->GetEntityManager();
     auto& spriteM = engine.GetSpriteManager();
@@ -301,7 +289,29 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
 
-    engine.AddScene(gameScene);
+    return gameScene;
+}
+
+
+int main(int argc, char* argv[]) {
+    if (argc >= 3 && argv[1] == std::string("-path")) {
+        gResourcePath = argv[2];
+    }
+    std::cout << "Usage: " << argv[0] << " [-path resource_path]\n";
+    std::cout << "Using resource path: " << gResourcePath << "\n";
+
+    // Engine test code
+    Engine engine(1024, 768, "Test Engine");
+
+    // Load sounds
+    auto& soundM = engine.GetSoundManager();
+    soundM.RegisterSound(gResourcePath + "sfx_jump.ogg", "playerJump", 50.f);
+    soundM.RegisterSound(gResourcePath + "sfx_gem.ogg", "starCollect", 50.f);
+    soundM.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "playerLand", 50.f);
+    soundM.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "wallSlide", 50.f);
+    soundM.RegisterSound(gResourcePath + "error_008.ogg", "playerHurt", 50.f);
+
+    engine.AddScene(MakeGameScene(engine));
     engine.Run();
     return 0;
 }
