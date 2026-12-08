@@ -46,7 +46,7 @@ std::string gResourcePath = "../assets/";
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, \
         ECSEngine::ShooterComponent, ECSEngine::HealthComponent, ECSEngine::EnemyComponent, \
-        ECSEngine::ProjectileComponent, ECSEngine::TextComponent
+        ECSEngine::ProjectileComponent, ECSEngine::TextComponent, ECSEngine::HeartComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
@@ -378,7 +378,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         em.AddComponent(enemyId, ECSEngine::SpriteComponent{enemySprite,
                                                             {{0, 0}, kEnemySize, kEnemySize},
                                                             true});
-        em.AddComponent(enemyId, ECSEngine::HealthComponent{3, 3});
+        em.AddComponent(enemyId, ECSEngine::HealthComponent{enemyId, 3, 3});
 
         ECSEngine::EnemyComponent enemy{};
         enemy.entityId = enemyId;
@@ -387,7 +387,21 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         enemy.contactDamage = 1;
         em.AddComponent(enemyId, enemy);
     }
-    em.AddComponent(playerId, ECSEngine::HealthComponent{5, 5});
+
+    const int playerMaxHealth = 5;
+    em.AddComponent(playerId,
+                    ECSEngine::HealthComponent{playerId, playerMaxHealth, playerMaxHealth});
+
+    // Place health ui
+    auto heartSprite =
+        spriteM.RegisterTexture(gResourcePath + "level/collectables/life.png", {{0, 0}, 128, 128});
+
+    for (int i = 0; i < playerMaxHealth; ++i) {
+        auto heartId = em.CreateEntity("heart" + std::to_string(i));
+        em.AddComponent(heartId, ECSEngine::HeartComponent{heartId, i});
+        em.AddComponent(heartId, ECSEngine::SpriteComponent{heartSprite, {{0, 0}, 48, 48}, false, 200});
+        em.AddComponent(heartId, ECSEngine::LocationComponent{{20.f + static_cast<float>(i) * 50.f, 20.f}});
+    }
 
     // Projectile sprites (first frame of the magic sphere strip for now)
     auto boltSprite =
@@ -423,7 +437,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sc.digitID[2] = em.CreateEntity("scoreHundreds");
 
     for (int i = 0; i < 3; ++i) {  // register components with score entities
-        em.AddComponent(sc.digitID[i], ECSEngine::LocationComponent{{90 - i * 40, 10}});
+        em.AddComponent(sc.digitID[i], ECSEngine::LocationComponent{{90 - i * 40, 80}});
         em.AddComponent(sc.digitID[i],
                         ECSEngine::SpriteComponent{sc.digitTextureID[0], {{0, 0}, 64, 64}, false});
     }

@@ -17,7 +17,7 @@ namespace ECSEngine {
 const float kStarBounce = 0.7f;
 const float kShakeScale = 0.15f;
 const int kShakeFrames = 6;
-const int kPlayerInvulnFrames = 30;
+const int kPlayerInvulnFrames = 60;
 const float kPlayerKnockbackX = 8.f;
 const float kPlayerKnockbackY = 8.f;
 const int kPlayerKnockbackFrames = 10;

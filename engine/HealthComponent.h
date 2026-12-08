@@ -1,11 +1,14 @@
 #pragma once
 
+#include "Entity.h"
+
 namespace ECSEngine {
 
 /**
  * Hit points for an entity that can take damage.
  */
 struct HealthComponent {
+    EntityID entityId;
     int hp;
     int maxHp;
     int invulnFrames = 0;    // Frames left where the entity can't be damaged
