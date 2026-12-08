@@ -23,7 +23,7 @@ public:
     bool worldSpace;  // If false, this sprite is drawn in screen space instead of world space
 
     // Draw order and parallax: higher layers draw on top. Layer 0 moves with the world.
-    int layer = 0;
+    int layer = 128;
     // Name of the shader in the scene's ShaderManager. Empty to draw without a shader.
     std::string shader = "";
 

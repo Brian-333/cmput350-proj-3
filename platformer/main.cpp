@@ -50,7 +50,7 @@ struct mapTile {
 };
 
 void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file,
-             const ECSEngine::SpriteID starId) {
+             const ECSEngine::SpriteID starId, const int parallaxLayer=128) {
     auto& em = scene.GetEntityManager();
     auto& sm = engine.GetSpriteManager();
 
@@ -132,8 +132,8 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
             em.AddComponent(id, ECSEngine::LocationComponent{pos});
             em.AddComponent(
                 id, ECSEngine::SpriteComponent{spriteIds[symbol],
-                                               ECSEngine::Rect{{0, 0}, tWidth, tHeight}, true});
-
+                                               ECSEngine::Rect{{0, 0}, tWidth, tHeight}, true, parallaxLayer});
+            
             if (mapType == 2) {
                 ECSEngine::CollisionComponent c{};
                 c.staticEntity = 1;
@@ -181,7 +181,7 @@ int main(int argc, char* argv[]) {
                                                 {{640, 320}, 64, 64});
 
     // Load maps
-    LoadMap(engine, *gameScene, gResourcePath, "sky.map", starSpriteId);
+    LoadMap(engine, *gameScene, gResourcePath, "sky.map", starSpriteId, 64);
     LoadMap(engine, *gameScene, gResourcePath, "world.map", starSpriteId);
 
     // Place player

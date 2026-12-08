@@ -1,6 +1,12 @@
 #pragma once
 
 #include <cmath>
+#include <vector>
+#include <algorithm>
+#include <SFML/Graphics/VertexArray.hpp>
+#include <SFML/Graphics/Sprite.hpp>
+#include <SFML/Graphics/Texture.hpp>
+#include <SFML/Graphics/RenderStates.hpp>
 
 #include "ECSEngine.h"
 #include "LocationComponent.h"
@@ -8,8 +14,6 @@
 #include "SpriteComponent.h"
 #include "SpriteManager.h"
 #include "SystemManager.h"
-#include <SFML/Graphics/Sprite.hpp>
-#include <SFML/Graphics/Texture.hpp>
 
 namespace ECSEngine {
 
@@ -52,32 +56,135 @@ public:
         auto& windowManager = scene->GetWindowManager();
         auto window = windowManager.GetWindow();
 
+        sf::Texture& atlas = spriteManager.GetTexture();
+        std::vector<Drawable> drawables;
+
         for (const Entity& entity : entityManager) {
             auto id = entity.GetID();
             if (!entityManager.IsValid(id)) continue;
             if (!entityManager.template HasComponent<SpriteComponent>(id)) continue;
             if (!entityManager.template HasComponent<LocationComponent>(id)) continue;
 
-            const auto& spriteC = entityManager.template GetComponent<SpriteComponent>(id);
+            auto& spriteC = entityManager.template GetComponent<SpriteComponent>(id);
             const auto& location = entityManager.template GetComponent<LocationComponent>(id);
+
+            // Advance animation
+            if (spriteC.frameCount > 1 && spriteC.frameDuration > 0) {
+                spriteC.frameTimer++;
+                if (spriteC.frameTimer >= spriteC.frameDuration) {
+                    spriteC.frameTimer = 0;
+            
+                    const SpriteID last = spriteC.firstFrame + static_cast<SpriteID>(spriteC.frameCount - 1);
+                    if (spriteC.textureID < last) {
+                        spriteC.textureID++;
+                    } else if (spriteC.loop) {
+                        spriteC.textureID = spriteC.firstFrame;
+                    } else {
+                        spriteC.textureID = last;  // hold last frame
+                    }
+                }
+            }
 
             sf::Sprite& sprite = spriteManager.GetSprite(spriteC.textureID);
             auto texSize = sprite.getTextureRect().size;
             if (texSize.x == 0 || texSize.y == 0) continue;
 
+            Point2D parallaxLoc = location.loc;
+            if (spriteC.worldSpace) {
+                parallaxLoc.x += CalculateParallax(spriteC.layer,
+                    parallaxLoc.x,
+                    windowManager.GetWorldCenter());
+            }
             Rect dst = spriteC.bounds;
-            dst.topLeft += location.loc;
+            dst.topLeft += parallaxLoc;
             if (spriteC.worldSpace) dst = windowManager.WorldToWindow(dst);
 
-            sprite.setScale({dst.width / static_cast<float>(texSize.x),
-                             dst.height / static_cast<float>(texSize.y)});
-            // Fractional positions sample texels outside the source rect, pulling in
-            // edges of neighbouring tiles in the sprite sheet.
-            sprite.setPosition({std::round(dst.topLeft.x), std::round(dst.topLeft.y)});
-            window->draw(sprite);
+            float left = std::round(dst.topLeft.x);
+            float top = std::round(dst.topLeft.y);
+            float right = left + dst.width;
+            float bottom = top + dst.height;
+            
+            sf::IntRect src = sprite.getTextureRect();
+
+            float u0 = static_cast<float>(src.position.x);
+            float v0 = static_cast<float>(src.position.y);
+            float u1 = u0 + static_cast<float>(src.size.x);
+            float v1 = v0 + static_cast<float>(src.size.y);
+
+            drawables.push_back({spriteC.layer, spriteC.shader, left, top, right, bottom, u0, v0, u1, v1});
         }
+        if (drawables.empty()) return kContinue;
+
+        // Sort drawables by layer and shader to optimize drawing.
+        std::sort(drawables.begin(), drawables.end(),
+          [](const Drawable& a, const Drawable& b) {
+              if (a.layer != b.layer) return a.layer < b.layer;  // low first
+              return a.shader < b.shader;  // keep same-shader items contiguous
+          });
+
+        
+        auto flush = [&](sf::VertexArray& batch, const std::string& shaderName) {
+            if (batch.getVertexCount() == 0) return;
+            sf::RenderStates states;
+            states.texture = &atlas;
+            if (!shaderName.empty()) {
+                if (sf::Shader* sh = scene->GetShaderManager().GetShader(shaderName)) {
+                    states.shader = sh;
+                }
+            }
+            window->draw(batch, states);
+            batch.clear();
+        };
+        
+        sf::VertexArray batch(sf::PrimitiveType::Triangles);
+        int curLayer = drawables.front().layer;
+        std::string curShader = drawables.front().shader;
+        
+        for (const Drawable& d : drawables) {
+            if (d.layer != curLayer || d.shader != curShader) {
+                flush(batch, curShader);
+                curLayer = d.layer;
+                curShader = d.shader;
+            }
+            AppendQuad(batch, d.left, d.top, d.right, d.bottom, d.u0, d.v0, d.u1, d.v1);
+        }
+        flush(batch, curShader);
+
         return kContinue;
     }
+
+private:
+
+static void AppendQuad(sf::VertexArray& verts,
+    float left, float top, float right, float bottom,
+    float u0, float v0, float u1, float v1) {
+    sf::Vertex tl{{left,  top},    sf::Color::White, {u0, v0}};
+    sf::Vertex tr{{right, top},    sf::Color::White, {u1, v0}};
+    sf::Vertex br{{right, bottom}, sf::Color::White, {u1, v1}};
+    sf::Vertex bl{{left,  bottom}, sf::Color::White, {u0, v1}};
+
+    verts.append(tl);
+    verts.append(tr);
+    verts.append(br);
+    verts.append(tl);
+    verts.append(br);
+    verts.append(bl);
+}
+
+static float CalculateParallax(int layer, float /*locationX*/, Point2D worldCenter) {
+    // f=1 lower layers scroll slower.
+    // Use a camera-only offset so tile spacing (and sky.map repetition) is preserved.
+    // newX = x + (1-f)*cam  →  WorldToWindow moves at rate f when the camera moves.
+    float f = std::pow(0.95f, static_cast<float>(128 - layer));
+    return (1.f - f) * worldCenter.x;
+}
+struct Drawable {
+    int layer;
+    std::string shader;
+    float left, top, right, bottom;
+    float u0, v0, u1, v1;
+};
+
 };
 
 }  // namespace ECSEngine
