@@ -1,0 +1,38 @@
+SYMBOL  IMAGE                       COLLISION   DAMAGE  BREAKABLE   COLLECTABLE DESCRIPTION
+.                                   0           0       0           0           AIR
+#                                   1           0       0           0           WALL
+T       tiles/ground_02.png         1           0       0           0           TOP_GROUND
+<       tiles/ground_04.png         1           0       0           0           TOP_GROUND_LEFT_EDGE
+>       tiles/ground_08.png         1           0       0           0           TOP_GROUND_RIGHT_EDGE
+X       tiles/ground_06.png         1           0       0           0           GROUND
+(       tiles/ground_09.png         1           0       0           0           GROUND_LEFT_EDGE
+)       tiles/ground_13.png         1           0       0           0           GROUND_RIGHT_EDGE
+7       tiles/ground_05.png         1           0       0           0           GROUND_INNER_CORNER_LEFT
+9       tiles/ground_07.png         1           0       0           0           GROUND_INNER_CORNER_RIGHT
+[       tiles/ground_10.png         1           0       0           0           PLATFORM_LEFT
+P       tiles/ground_11.png         1           0       0           0           PLATFORM_MIDDLE
+]       tiles/ground_12.png         1           0       0           0           PLATFORM_RIGHT
+=       tiles/bridge_part_01.png    1           0       0           0           BRIDGE
+c       collectables/coin_01.png    0           0       0           1           COIN
+h       collectables/health.png     0           0       0           1           HEAL
+^       tiles/spike.png             0           1       0           0           SPIKE
+b       tiles/wooden_box.png        1           0       1           0           BOX_DROP_COIN
+g       environment/guillotine.png  0           0       0           0           GUILLOTINE
+C       environment/fire.png        0           0       0           0           CHECKPOINT
+F       environment/flag.png        0           0       0           0           GOAL
+S                                   0           0       0           0           SPAWN_POINT
+E                                   0           0       0           0           ENEMY_SPAWN_POINT
+
+
+###..........................................................................................................................................................................###
+###..........................................................................................................................................................................###
+###..........................................................................................................................................................................###
+###..........................................................................................................................................................................###
+###...............................................................................................................E..........................................................###
+###.......................................................................................................[PPPPTTTTT>.............................[PPPP].....................###
+###.............[PP]........cc......[PPP]...................[P].......[P]...................................c..(XXXX).........h......................E.......................###
+###....................c.<TTTT>....................bb.....................................................<TTTT7XXXX)........................b.....=====.....................###
+###.....S.c...g......<TTT7XXXX)..c....E.....E..c...bb....c.........c..^^^......C...E..Ec....E...........h.(XXXXXXXXX)......E...c...C....g....b..........E...c....F...........###
+TTTTTTTTTTTTTTTTTTTTT7XXXXXXXX9TTTTTTTTTTTTTTTTTTTTTTTTTTTT>...<TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT>...<TTT7XXXXXXXXX9TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX)...(XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX)...(XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX)...(XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX)...(XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX

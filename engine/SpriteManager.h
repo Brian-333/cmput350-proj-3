@@ -34,6 +34,7 @@ public:
     SpriteManager();
     ~SpriteManager() = default;
     [[nodiscard]] SpriteID RegisterTexture(const std::string& texturePath, const Rect& sourceRect);
+    [[nodiscard]] SpriteID RegisterTexture(const std::string& texturePath);
     sf::Sprite& GetSprite(SpriteID id);
     /**
      * Get the sprite sheet holding every registered sprite.
@@ -43,6 +44,7 @@ public:
 
 private:
     void GrowSheet(sf::Vector2u minSize);
+    const sf::Image& LoadSourceImage(const std::string& texturePath);
 
     // Next free spot in the sprite sheet: the current row spans [mRowMinY, mRowMaxY) and is
     // filled up to mColMinX.

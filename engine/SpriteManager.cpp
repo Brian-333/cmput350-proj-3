@@ -44,11 +44,7 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Re
         return it->second;
     }
 
-    auto imageIt = mSourceImages.find(texturePath);
-    if (imageIt == mSourceImages.end()) {
-        imageIt = mSourceImages.emplace(texturePath, sf::Image(texturePath)).first;
-    }
-    const sf::Image& source = imageIt->second;
+    const sf::Image& source = LoadSourceImage(texturePath);
     sf::IntRect imageBounds({0, 0}, sf::Vector2i(source.getSize()));
     rect = rect.findIntersection(imageBounds).value_or(sf::IntRect{});
 
@@ -77,6 +73,35 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Re
     SpriteID id = mSprites.size() - 1;
     mSpriteMap.emplace(std::move(key), id);
     return id;
+}
+
+/**
+ * Register a whole image file as one sprite, packing it into the sprite sheet.
+ * Registering the same file again returns the existing SpriteID.
+ * @param texturePath The path to the image file. Each file is only loaded once.
+ * @return The ID of the sprite, valid for the lifetime of the sprite manager. Its texture rect
+ * size is the image size.
+ * @throws sf::Exception if the image file cannot be loaded.
+ * @throws std::length_error if the sprite sheet would exceed the maximum texture size.
+ */
+SpriteID SpriteManager::RegisterTexture(const std::string& texturePath) {
+    sf::Vector2u size = LoadSourceImage(texturePath).getSize();
+    return RegisterTexture(texturePath,
+                           Rect{{0, 0}, static_cast<float>(size.x), static_cast<float>(size.y)});
+}
+
+/**
+ * Get a decoded source image, loading it on first use.
+ * @param texturePath The path to the image file.
+ * @return The image, valid for the lifetime of the sprite manager.
+ * @throws sf::Exception if the image file cannot be loaded.
+ */
+const sf::Image& SpriteManager::LoadSourceImage(const std::string& texturePath) {
+    auto imageIt = mSourceImages.find(texturePath);
+    if (imageIt == mSourceImages.end()) {
+        imageIt = mSourceImages.emplace(texturePath, sf::Image(texturePath)).first;
+    }
+    return imageIt->second;
 }
 
 /**

@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <fstream>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -50,117 +52,182 @@ using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
 using MenuActions = ECSEngine::MenuSystem<COMPONENTS>::tMenuActions;
 
-struct mapTile {
-    std::string symbol;
-    std::string path;
-    ECSEngine::Rect loc;
-    ECSEngine::Rect box;
+/**
+ * How a map's grid is laid out in the world.
+ */
+struct MapLayout {
+    ECSEngine::Point2D origin{0, 0};  // World position of the top-left cell
+    float tileWidth = 64.f;           // World size of one grid cell
+    float tileHeight = 64.f;
+    // Source image pixels that span one cell's width. Every image in the map is scaled by
+    // tileWidth / pixelsPerTile, so images larger than a tile (flags, guillotines) keep their size
+    // relative to the ground tiles, and smaller ones (spikes) are not stretched.
+    float pixelsPerTile = 128.f;
+    int layer = 128;  // Sprite layer (parallax) for every tile in the map
 };
 
-void LoadMap(View& engine, Scene& scene, const std::string& path, const std::string& file,
-             const ECSEngine::SpriteID starId, const int parallaxLayer=128) {
+/**
+ * Things a map marks but does not create, for the caller to place.
+ */
+struct MapInfo {
+    std::vector<ECSEngine::Point2D> playerSpawns;  // Bottom-left of each 'S' cell
+    std::vector<ECSEngine::Point2D> enemySpawns;   // Bottom-left of each 'E' cell
+    float width = 0.f;                             // World size of the grid
+    float height = 0.f;
+};
+
+/**
+ * One symbol from a map's legend.
+ */
+struct MapTile {
+    ECSEngine::SpriteID sprite = 0;
+    bool hasSprite = false;
+    ECSEngine::Rect bounds;  // Sprite bounds relative to the cell's top-left
+    bool collision = false;
+    bool damage = false;
+    bool breakable = false;  // Parsed, but no system breaks tiles yet
+    bool collectable = false;
+    std::string description;
+};
+
+/**
+ * Load a map file into a scene. The file starts with a legend:
+ *
+ *     SYMBOL  IMAGE                 COLLISION  DAMAGE  BREAKABLE  COLLECTABLE  DESCRIPTION
+ *     T       tiles/ground_02.png   1          0       0          0            TOP_GROUND
+ *     #                             1          0       0          0            WALL
+ *
+ * The IMAGE column may be empty (invisible walls, spawn points). After a blank line, each
+ * following line is one row of the grid, one symbol per cell.
+ *
+ * Each image is packed whole into the engine's sprite sheet and drawn at its own aspect ratio,
+ * scaled by layout.tileWidth / layout.pixelsPerTile, centered horizontally and resting on the
+ * bottom of its cell. Solid and damaging tiles collide with their sprite bounds (or the whole
+ * cell if they have no image), collectables become pick-ups, and the GOAL symbol becomes the exit.
+ *
+ * @param engine The engine, used for its sprite manager.
+ * @param scene The scene to add the tile entities to.
+ * @param mapPath The path of the map file.
+ * @param imageDir The directory the IMAGE column is relative to.
+ * @param layout Where the grid goes in the world and how big its cells are.
+ * @return The spawn points the map marks and its world size.
+ */
+MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
+                const std::string& imageDir, const MapLayout& layout = {}) {
     auto& em = scene.GetEntityManager();
     auto& sm = engine.GetSpriteManager();
+    MapInfo info;
 
-    std::ifstream loadedMap(path + file);
-
+    std::ifstream loadedMap(mapPath);
     if (!loadedMap.is_open()) {
-        std::cout << "Error loading map" << std::endl;
-        return;
+        std::cout << "Error loading map " << mapPath << std::endl;
+        return info;
     }
 
-    int mapType;
-    std::unordered_map<char, mapTile> tiles;
-    std::unordered_map<char, ECSEngine::SpriteID> spriteIds;
+    std::unordered_map<char, MapTile> tiles;
+    const float scale = layout.tileWidth / layout.pixelsPerTile;
 
-    // Getting first line (the mapType)
+    // Legend: everything up to the first blank line after the header
     std::string line;
-    std::getline(loadedMap, line);
-    std::istringstream iss(line);
-    std::string skip;
-    iss >> skip >> mapType;
-
-    // Getting the tiles
+    bool seenLegend = false;
     while (std::getline(loadedMap, line)) {
-        iss = std::istringstream(line);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        std::istringstream iss(line);
+        std::vector<std::string> tokens;
+        for (std::string token; iss >> token;) tokens.push_back(token);
 
-        std::string symbol, filePath;
-        mapTile tile;
+        if (tokens.empty()) {
+            if (seenLegend) break;  // blank line ends the legend
+            continue;
+        }
+        seenLegend = true;
+        if (tokens[0] == "SYMBOL") continue;  // column headers
 
-        iss >> symbol;
-
-        if (symbol == "map") {
-            break;
-        }  // Have all the tiles collected
-
-        iss >> filePath;
-
-        float x, y, w, h;
-
-        iss >> x >> y >> w >> h;
-
-        tile.loc.topLeft = {x, y};
-        tile.loc.width = w;
-        tile.loc.height = h;
-
-        if (mapType == 2) {
-            float x2, y2, w2, h2;
-            iss >> x2 >> y2 >> w2 >> h2;
-
-            tile.box.topLeft = {x2, y2};
-            tile.box.width = w2;
-            tile.box.height = h2;
+        // symbol, optional image, then 4 flags and an optional description
+        size_t i = 1;
+        std::string image;
+        if (i < tokens.size() && tokens[i].find('.') != std::string::npos) image = tokens[i++];
+        if (tokens.size() < i + 4) {
+            std::cout << "Bad legend line in " << mapPath << ": " << line << std::endl;
+            continue;
         }
 
-        tile.path = path + filePath;
-        tile.symbol = symbol;
+        MapTile tile;
+        tile.collision = tokens[i] != "0";
+        tile.damage = tokens[i + 1] != "0";
+        tile.breakable = tokens[i + 2] != "0";
+        tile.collectable = tokens[i + 3] != "0";
+        if (tokens.size() > i + 4) tile.description = tokens[i + 4];
 
-        tiles[symbol[0]] = tile;
-        spriteIds[symbol[0]] = sm.RegisterTexture(tile.path, tile.loc);
+        if (!image.empty()) {
+            tile.sprite = sm.RegisterTexture(imageDir + image);
+            tile.hasSprite = true;
+            auto size = sm.GetSprite(tile.sprite).getTextureRect().size;
+            float w = size.x * scale;
+            float h = size.y * scale;
+            tile.bounds = {{(layout.tileWidth - w) / 2, layout.tileHeight - h}, w, h};
+        } else {
+            tile.bounds = {{0, 0}, layout.tileWidth, layout.tileHeight};
+        }
+        tiles[tokens[0][0]] = tile;
     }
 
-    // Set up map origin
-    float oLeft, oTop, tWidth, tHeight;
-    int rows, cols;
-    iss >> skip >> oLeft >> oTop >> skip >> tWidth >> tHeight >> skip >> cols >> rows;
+    // Grid: every remaining non-empty line is a row
+    int row = 0;
+    size_t cols = 0;
+    while (std::getline(loadedMap, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        cols = std::max(cols, line.size());
 
-    // Register entities
-    for (int row = 0; row < rows; ++row) {
-        std::getline(loadedMap, line);
-        for (int col = 0; col < cols; ++col) {
-            char symbol = line[col];
+        for (size_t col = 0; col < line.size(); ++col) {
+            auto it = tiles.find(line[col]);
+            if (it == tiles.end()) continue;
+            const MapTile& tile = it->second;
+            ECSEngine::Point2D pos = {layout.origin.x + col * layout.tileWidth,
+                                      layout.origin.y + row * layout.tileHeight};
 
-            if (symbol == '.' || spriteIds.count(symbol) == 0) {
+            if (tile.description == "SPAWN_POINT") {
+                info.playerSpawns.push_back({pos.x, pos.y + layout.tileHeight});
                 continue;
-            }  // nothing here
-
-            ECSEngine::Point2D pos = {oLeft + col * tWidth, oTop + row * tHeight};
+            }
+            if (tile.description == "ENEMY_SPAWN_POINT") {
+                info.enemySpawns.push_back({pos.x, pos.y + layout.tileHeight});
+                continue;
+            }
+            bool isExit = tile.description == "GOAL";
+            if (!tile.hasSprite && !tile.collision && !isExit) continue;  // air
 
             ECSEngine::EntityID id = em.CreateEntity("tile");
             em.AddComponent(id, ECSEngine::LocationComponent{pos});
-            em.AddComponent(
-                id, ECSEngine::SpriteComponent{spriteIds[symbol],
-                                               ECSEngine::Rect{{0, 0}, tWidth, tHeight}, true, parallaxLayer});
-            
-            if (mapType == 2) {
+            if (tile.hasSprite) {
+                em.AddComponent(id, ECSEngine::SpriteComponent{tile.sprite, tile.bounds, true,
+                                                               layout.layer});
+            }
+
+            if (tile.collision || tile.damage || tile.collectable || isExit) {
                 ECSEngine::CollisionComponent c{};
-                c.staticEntity = 1;
-                c.collisionBox = tiles[symbol].box;
+                c.collisionBox = tile.bounds;
                 c.previousCollisionBox = c.collisionBox;
                 c.previousCollisionBox.topLeft += pos;
-
-                if (symbol == 'x') {
-                    c.doesDamage = 1;
+                c.doesDamage = tile.damage;
+                c.exit = isExit;
+                c.collectable = tile.collectable;
+                // Collectables are dynamic so the collision system checks them against the
+                // player, but they have no velocity or gravity so they stay put.
+                c.staticEntity = !tile.collectable && !isExit;
+                if (tile.collectable) {
+                    em.AddComponent(id, ECSEngine::MovementComponent{{0, 0}});
                 }
-
                 em.AddComponent(id, c);
             }
-
-            if (symbol == 'S') {  // spawner
-                em.AddComponent(id, ECSEngine::SpawnComponent{id, "star", starId, 60, 120, 20});
-            }
         }
+        ++row;
     }
+
+    info.width = cols * layout.tileWidth;
+    info.height = row * layout.tileHeight;
+    return info;
 }
 
 std::shared_ptr<Scene> MakeMenuScene(View& engine);
@@ -251,12 +318,23 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     auto starSpriteId = spriteM.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png",
                                                 {{640, 320}, 64, 64});
 
-    // Load maps
-    LoadMap(engine, *gameScene, gResourcePath, "sky.map", starSpriteId, 64);
-    LoadMap(engine, *gameScene, gResourcePath, "world.map", starSpriteId);
+    // Load maps: two parallax background layers behind the terrain. Each background cell is one
+    // full-screen image, so it is scaled to the window height.
+    const std::string levelDir = gResourcePath + "maps/level_1/";
+    const std::string imageDir = gResourcePath + "level/";
+    MapLayout farLayout{{0, 0}, 1366.f, 768.f, 1334.f, 32};
+    MapLayout nearLayout{{0, 0}, 1366.f, 768.f, 1334.f, 96};
+    LoadMap(engine, *gameScene, levelDir + "decor1.map", imageDir, farLayout);
+    LoadMap(engine, *gameScene, levelDir + "decor2.map", imageDir, nearLayout);
+    MapInfo terrain = LoadMap(engine, *gameScene, levelDir + "terrain.map", imageDir);
 
-    // Place player
+    // Place player on the map's spawn point, feet on the bottom of the cell
+    constexpr float kPlayerSize = 96.f;
     ECSEngine::Point2D playerSpawn({832, 512});
+    if (!terrain.playerSpawns.empty()) {
+        playerSpawn = terrain.playerSpawns.front();
+        playerSpawn.y -= kPlayerSize;
+    }
 
     auto playerSprite = spriteM.RegisterTexture(
         gResourcePath + "spritesheet-characters-default.png", {{0, 0}, 128, 128});
@@ -273,55 +351,42 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     playerC.previousCollisionBox.topLeft += playerSpawn;
     em.AddComponent(playerId, playerC);
 
-    em.AddComponent(playerId, ECSEngine::SpriteComponent{playerSprite, {{0, 0}, 96, 96}, true});
+    em.AddComponent(playerId, ECSEngine::SpriteComponent{playerSprite, {{0, 0}, kPlayerSize, kPlayerSize}, true});
     em.AddComponent(playerId, ECSEngine::InputComponent(playerId));
     ECSEngine::ShooterComponent shooter{};
     shooter.entityId = playerId;
     em.AddComponent(playerId, shooter);
     em.AddComponent(playerId, ECSEngine::RespawnComponent{playerSpawn});
 
-    // Temporary test exit, past the first tall wall
-    ECSEngine::Point2D exitSpawn({2496, 584});
-    auto exitSprite =
-        spriteM.RegisterTexture(gResourcePath + "level/environment/flag.png", {{0, 0}, 281, 261});
-
-    auto exitId = em.CreateEntity("exit");
-    em.AddComponent(exitId, ECSEngine::LocationComponent{exitSpawn});
-
-    ECSEngine::CollisionComponent exitC{};
-    exitC.exit = 1;
-    exitC.collisionBox = {{0, 0}, 128, 120};
-    exitC.previousCollisionBox = exitC.collisionBox;
-    exitC.previousCollisionBox.topLeft += exitSpawn;
-    em.AddComponent(exitId, exitC);
-
-    em.AddComponent(exitId, ECSEngine::SpriteComponent{exitSprite, {{0, 0}, 128, 120}, true});
-
-    // Temporary test enemy
-    ECSEngine::Point2D enemySpawn({1408, 480});
+    // Enemies on the map's enemy spawn points, feet on the bottom of the cell
+    constexpr float kEnemySize = 144.f;
     auto enemySprite =
         spriteM.RegisterTexture(gResourcePath + "skeleton/warrior/walk.png", {{0, 0}, 128, 128});
+    for (ECSEngine::Point2D enemySpawn : terrain.enemySpawns) {
+        enemySpawn.y -= kEnemySize;
+        auto enemyId = em.CreateEntity("skeleton");
+        em.AddComponent(enemyId, ECSEngine::LocationComponent{enemySpawn});
+        em.AddComponent(enemyId, ECSEngine::MovementComponent{{0, 0}});
+        em.AddComponent(enemyId, ECSEngine::GravityComponent{{0.f, 0.5f}, 0});
 
-    auto enemyId = em.CreateEntity("skeleton");
-    em.AddComponent(enemyId, ECSEngine::LocationComponent{enemySpawn});
-    em.AddComponent(enemyId, ECSEngine::MovementComponent{{0, 0}});
-    em.AddComponent(enemyId, ECSEngine::GravityComponent{{0.f, 0.5f}, 0});
+        ECSEngine::CollisionComponent enemyC{};
+        enemyC.collisionBox = {{27, 30}, 92, 114};
+        enemyC.previousCollisionBox = enemyC.collisionBox;
+        enemyC.previousCollisionBox.topLeft += enemySpawn;
+        em.AddComponent(enemyId, enemyC);
 
-    ECSEngine::CollisionComponent enemyC{};
-    enemyC.collisionBox = {{27, 30}, 92, 114};
-    enemyC.previousCollisionBox = enemyC.collisionBox;
-    enemyC.previousCollisionBox.topLeft += enemySpawn;
-    em.AddComponent(enemyId, enemyC);
+        em.AddComponent(enemyId, ECSEngine::SpriteComponent{enemySprite,
+                                                            {{0, 0}, kEnemySize, kEnemySize},
+                                                            true});
+        em.AddComponent(enemyId, ECSEngine::HealthComponent{3, 3});
 
-    em.AddComponent(enemyId, ECSEngine::SpriteComponent{enemySprite, {{0, 0}, 144, 144}, true});
-    em.AddComponent(enemyId, ECSEngine::HealthComponent{3, 3});
-
-    ECSEngine::EnemyComponent enemy{};
-    enemy.entityId = enemyId;
-    enemy.detectRange = 400.f;
-    enemy.speed = 3.f;
-    enemy.contactDamage = 1;
-    em.AddComponent(enemyId, enemy);
+        ECSEngine::EnemyComponent enemy{};
+        enemy.entityId = enemyId;
+        enemy.detectRange = 400.f;
+        enemy.speed = 3.f;
+        enemy.contactDamage = 1;
+        em.AddComponent(enemyId, enemy);
+    }
     em.AddComponent(playerId, ECSEngine::HealthComponent{5, 5});
 
     // Projectile sprites (first frame of the magic sphere strip for now)
@@ -368,7 +433,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     auto camera = em.CreateEntity("camera");
     em.AddComponent(camera, ECSEngine::CameraFollower{playerId});
     // TODO: change the exclusion zones to not be hardcoded
-    em.AddComponent(camera, ECSEngine::CameraComponent{{playerSpawn.x, 448.f},
+    em.AddComponent(camera, ECSEngine::CameraComponent{{playerSpawn.x, terrain.height > 0 ? terrain.height / 2 : 448.f},
                                                        1.f,
                                                        {{102.4f, 0.f}, 819.2f, 768},
                                                        {{307.2f, 0.f}, 409.6f, 768.f},

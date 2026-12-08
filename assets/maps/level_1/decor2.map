@@ -1,0 +1,6 @@
+SYMBOL  IMAGE                       COLLISION   DAMAGE  BREAKABLE   COLLECTABLE DESCRIPTION
+.                                   0           0       0           0           AIR
+B       background/layer_01.png     0           0       0           0           PARALLAX_NEAR_GALLOWS
+
+
+BBBBBBBBB

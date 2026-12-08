@@ -1,3 +1,9 @@
+# IDE
+/.cache/
+
+# Original Assets
+/assets/craftpix-net-*/
+
 ### C template
 # Prerequisites
 
