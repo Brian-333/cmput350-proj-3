@@ -20,6 +20,7 @@
 #include "MathUtil.h"
 #include "MovementSystem.h"
 #include "ProjectileComponent.h"
+#include "ProjectileSystem.h"
 #include "ScoreComponent.h"
 #include "ScoreSystem.h"
 #include "ShooterComponent.h"
@@ -289,6 +290,7 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ShootSystem<COMPONENTS>>(boltSprite, heavySprite));
+    sm.AddSystem(std::make_unique<ECSEngine::ProjectileSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::EnemyAISystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());

@@ -92,7 +92,8 @@ public:
             bulletC.previousCollisionBox = bulletC.collisionBox;
             bulletC.previousCollisionBox.topLeft += bulletSpawn;
             em.AddComponent(bulletId, bulletC);
-            em.AddComponent(bulletId, ProjectileComponent{def.damage, def.aoeRadius, def.lifetime});
+            em.AddComponent(bulletId,
+                            ProjectileComponent{bulletId, def.damage, def.aoeRadius, def.lifetime});
         }
 
         return kContinue;

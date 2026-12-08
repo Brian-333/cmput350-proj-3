@@ -57,6 +57,7 @@ set(ECS_SYSTEM_FILES
     ShootSystem.h
     EnemyAISystem.h
     HealthSystem.h
+    ProjectileSystem.h
 )
 
 set(ECS_MANAGER_FILES
