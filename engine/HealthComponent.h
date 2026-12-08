@@ -8,7 +8,8 @@ namespace ECSEngine {
 struct HealthComponent {
     int hp;
     int maxHp;
-    int invulnFrames = 0;  // Frames left where the entity can't be damaged
+    int invulnFrames = 0;    // Frames left where the entity can't be damaged
+    int knockbackFrames = 0;  // Frames left where knockback overrides movement limits
 };
 
 }  // namespace ECSEngine

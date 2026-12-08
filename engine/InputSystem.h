@@ -2,6 +2,7 @@
 
 #include "CollisionComponent.h"
 #include "ECSEngine.h"
+#include "HealthComponent.h"
 #include "InputComponent.h"
 #include "Keyboard.h"
 #include "LocationComponent.h"
@@ -174,16 +175,22 @@ public:
             bool dashing = input.lastDash < kDashFrames;
             // --- end AI-generated dash ---
 
-            if (!dashing && movement.velocity.x < -kMaxRunVelocity) {
+            // while knocked back, skip the speed clamp, friction, and jump cut so the hit is felt
+            bool knockedBack = false;
+            if (em.template HasComponent<HealthComponent>(playerId)) {
+                knockedBack = em.template GetComponent<HealthComponent>(playerId).knockbackFrames > 0;
+            }
+
+            if (!dashing && !knockedBack && movement.velocity.x < -kMaxRunVelocity) {
                 movement.velocity.x = -kMaxRunVelocity;
             }
-            if (!dashing && movement.velocity.x > kMaxRunVelocity) {
+            if (!dashing && !knockedBack && movement.velocity.x > kMaxRunVelocity) {
                 movement.velocity.x = kMaxRunVelocity;
             }
-            if (!dashing && !input.keydown[Key::A] && !input.keydown[Key::D]) {
+            if (!dashing && !knockedBack && !input.keydown[Key::A] && !input.keydown[Key::D]) {
                 movement.velocity.x *= 0.8f;
             }
-            if (!jumpHeld && movement.velocity.y < 0) {
+            if (!knockedBack && !jumpHeld && movement.velocity.y < 0) {
                 movement.velocity.y *= 0.5f;
             }
         }

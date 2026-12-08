@@ -173,6 +173,33 @@ loop Damon had started writing.
 - `platformer/main.cpp`: temporary skeleton enemy (Location, Movement, Gravity, Collision,
   Sprite, Health, and Enemy components)
 
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> take a look at my player enemy collision to see if it is good, if it is good, can you mirror the logic for projectile enemy?
+
+**Code produced:**
+
+- `engine/CollisionSystem.h`: player/enemy collision reworked to handle either entity order, use
+  `hp <= 0`, set (not add) knockback, and named constants; projectile/enemy damage and enemy
+  death added to the projectile branch
+- `engine/HealthSystem.h`: invulnerability countdown
+- `engine/ShootSystem.h`: bullets get a `ProjectileComponent` from their `ShotDef`
+
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> Yes make that input system change to ensure knockback, keep the code style consistent with my current implementations
+
+**Code produced:**
+
+- `engine/HealthComponent.h`: `knockbackFrames`
+- `engine/HealthSystem.h`: `knockbackFrames` countdown
+- `engine/CollisionSystem.h`: `kPlayerKnockbackFrames`, set on the player when hit
+- `engine/InputSystem.h`: speed clamp, friction, and jump cut skipped while knocked back
+
 ## Team
 
 | Area | Owner |

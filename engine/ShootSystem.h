@@ -6,6 +6,7 @@
 #include "CollisionComponent.h"
 #include "ECSEngine.h"
 #include "LocationComponent.h"
+#include "ProjectileComponent.h"
 #include "ShooterComponent.h"
 #include "SpriteComponent.h"
 
@@ -91,6 +92,7 @@ public:
             bulletC.previousCollisionBox = bulletC.collisionBox;
             bulletC.previousCollisionBox.topLeft += bulletSpawn;
             em.AddComponent(bulletId, bulletC);
+            em.AddComponent(bulletId, ProjectileComponent{def.damage, def.aoeRadius, def.lifetime});
         }
 
         return kContinue;

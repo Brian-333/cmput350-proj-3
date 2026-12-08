@@ -5,8 +5,11 @@
 #include "CameraComponent.h"
 #include "CollisionComponent.h"
 #include "ECSEngine.h"
+#include "EnemyComponent.h"
+#include "HealthComponent.h"
 #include "InputComponent.h"
 #include "LocationComponent.h"
+#include "ProjectileComponent.h"
 #include "ScoreComponent.h"
 
 namespace ECSEngine {
@@ -14,6 +17,10 @@ namespace ECSEngine {
 const float kStarBounce = 0.7f;
 const float kShakeScale = 0.15f;
 const int kShakeFrames = 6;
+const int kPlayerInvulnFrames = 30;
+const float kPlayerKnockbackX = 8.f;
+const float kPlayerKnockbackY = 8.f;
+const int kPlayerKnockbackFrames = 10;
 
 /**
  * Resolves collisions between dynamic entities and static tiles, and between dynamic entities.
@@ -272,8 +279,48 @@ public:
                     continue;
                 }
 
-                // projectiles pass through the player and each other, and are destroyed by
-                // anything else
+                // player/enemy collisions (either entity can be the player)
+                bool idIsPlayer = em.template HasComponent<InputComponent>(id) &&
+                                  em.template HasComponent<EnemyComponent>(otherId);
+                bool otherIsPlayer = em.template HasComponent<InputComponent>(otherId) &&
+                                     em.template HasComponent<EnemyComponent>(id);
+                if (idIsPlayer || otherIsPlayer) {
+                    EntityID playerId = idIsPlayer ? id : otherId;
+                    EntityID enemyId = idIsPlayer ? otherId : id;
+                    auto& playerLocation = idIsPlayer ? locationC : locationOtherC;
+                    auto& playerMovement = idIsPlayer ? movement : movementOtherC;
+                    auto& enemyLocation = idIsPlayer ? locationOtherC : locationC;
+
+                    if (!em.template HasComponent<HealthComponent>(playerId) ||
+                        !em.template HasComponent<RespawnComponent>(playerId)) {
+                        continue;
+                    }
+
+                    auto& playerHealth = em.template GetComponent<HealthComponent>(playerId);
+                    auto& playerRespawn = em.template GetComponent<RespawnComponent>(playerId);
+                    auto& enemy = em.template GetComponent<EnemyComponent>(enemyId);
+
+                    if (playerHealth.invulnFrames == 0) {
+                        playerHealth.hp -= enemy.contactDamage;
+                        playerHealth.invulnFrames = kPlayerInvulnFrames;
+                        playerHealth.knockbackFrames = kPlayerKnockbackFrames;
+
+                        float dx = playerLocation.loc.x - enemyLocation.loc.x;
+                        playerMovement.velocity.x = dx > 0 ? kPlayerKnockbackX : -kPlayerKnockbackX;
+                        playerMovement.velocity.y = -kPlayerKnockbackY;
+                        engine->GetSoundManager().GetSound("playerHurt").play();
+                    }
+
+                    if (playerHealth.hp <= 0) {
+                        playerMovement.velocity = {0, 0};
+                        playerLocation.loc = playerRespawn.loc;
+                        playerHealth.hp = playerHealth.maxHp;
+                    }
+                    continue;
+                }
+
+                // projectiles pass through the player and each other, damage enemies, and are
+                // destroyed by anything else
                 if (collisionC.projectile == 1 || collisionOtherC.projectile == 1) {
                     if (collisionC.projectile == 1 && collisionOtherC.projectile == 1) {
                         continue;
@@ -284,8 +331,21 @@ public:
                         continue;
                     }
 
+                    bool enemyDied = false;
+                    if (em.template HasComponent<EnemyComponent>(hitId) &&
+                        em.template HasComponent<HealthComponent>(hitId) &&
+                        em.template HasComponent<ProjectileComponent>(bulletId)) {
+                        auto& enemyHealth = em.template GetComponent<HealthComponent>(hitId);
+                        auto& projectile = em.template GetComponent<ProjectileComponent>(bulletId);
+                        enemyHealth.hp -= projectile.damage;
+                        enemyDied = enemyHealth.hp <= 0;
+                    }
+
                     em.RemoveEntity(bulletId);
-                    if (bulletId == id) {
+                    if (enemyDied) {
+                        em.RemoveEntity(hitId);
+                    }
+                    if (bulletId == id || (enemyDied && hitId == id)) {
                         break;
                     }
                     continue;

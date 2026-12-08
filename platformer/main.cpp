@@ -170,6 +170,7 @@ int main(int argc, char* argv[]) {
     soundM.RegisterSound(gResourcePath + "sfx_gem.ogg", "starCollect", 50.f);
     soundM.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "playerLand", 50.f);
     soundM.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "wallSlide", 50.f);
+    soundM.RegisterSound(gResourcePath + "error_008.ogg", "playerHurt", 50.f);
 
     auto gameScene = engine.MakeScene();
     auto& em = gameScene->GetEntityManager();

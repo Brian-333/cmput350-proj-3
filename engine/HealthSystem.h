@@ -35,7 +35,12 @@ public:
             }
 
             auto& health = healths[i];
-            (void)health;
+            if (health.invulnFrames > 0) {
+                health.invulnFrames--;
+            }
+            if (health.knockbackFrames > 0) {
+                health.knockbackFrames--;
+            }
         }
 
         return kContinue;
