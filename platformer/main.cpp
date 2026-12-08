@@ -2,6 +2,8 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "CameraSystem.h"
 #include "CollisionComponent.h"
@@ -46,6 +48,7 @@ std::string gResourcePath = "../assets/";
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
+using MenuActions = ECSEngine::MenuSystem<COMPONENTS>::tMenuActions;
 
 struct mapTile {
     std::string symbol;
@@ -160,6 +163,86 @@ void LoadMap(View& engine, Scene& scene, const std::string& path, const std::str
     }
 }
 
+std::shared_ptr<Scene> MakeMenuScene(View& engine);
+std::shared_ptr<Scene> MakeGameScene(View& engine);
+std::shared_ptr<Scene> MakePauseScene(View& engine);
+std::shared_ptr<Scene> MakeGameOverScene(View& engine);
+std::shared_ptr<Scene> MakeWinScene(View& engine);
+
+/**
+ * Add a line of screen-space text to a scene.
+ */
+void AddText(Scene& scene, const std::string& text, ECSEngine::Point2D position,
+             unsigned int size) {
+    auto& em = scene.GetEntityManager();
+    auto textId = em.CreateEntity("text");
+    em.AddComponent(textId, ECSEngine::TextComponent{text, position, size});
+}
+
+/**
+ * Build a scene with a few lines of text and keys that change scenes.
+ * Used by the menu, pause, game over, and win scenes.
+ */
+std::shared_ptr<Scene> MakeTextScene(View& engine,
+                                     const std::vector<std::pair<std::string, unsigned int>>& lines,
+                                     MenuActions actions) {
+    auto scene = engine.MakeScene();
+    auto& em = scene->GetEntityManager();
+    auto& sm = scene->GetSystemManager();
+
+    // the engine only delivers keys to InputComponents
+    auto inputId = em.CreateEntity("menuInput");
+    em.AddComponent(inputId, ECSEngine::InputComponent(inputId));
+
+    float y = 250.f;
+    for (auto& [text, size] : lines) {
+        AddText(*scene, text, {300.f, y}, size);
+        y += size + 30.f;
+    }
+
+    sm.AddSystem(std::make_unique<ECSEngine::MenuSystem<COMPONENTS>>(actions));
+    sm.AddSystem(std::make_unique<ECSEngine::TextSystem<COMPONENTS>>(gResourcePath + "DejaVuSans.ttf"));
+    return scene;
+}
+
+std::shared_ptr<Scene> MakeMenuScene(View& engine) {
+    return MakeTextScene(engine, {{"Wizard Game", 64}, {"Enter: start    Esc: quit", 28}},
+                         {{ECSEngine::Key::Enter, [](View* e) { e->AddScene(MakeGameScene(*e)); }},
+                          {ECSEngine::Key::Escape, [](View* e) { e->PopScene(); }}});
+}
+
+std::shared_ptr<Scene> MakePauseScene(View& engine) {
+    auto scene = MakeTextScene(engine, {{"Paused", 64}, {"Esc: resume    Q: main menu", 28}},
+                               {{ECSEngine::Key::Escape, [](View* e) { e->PopScene(); }},
+                                {ECSEngine::Key::Q, [](View* e) {
+                                     e->PopScene();
+                                     e->PopScene();
+                                 }}});
+    scene->SetMode(ECSEngine::kSceneOverlayPause);
+    return scene;
+}
+
+std::shared_ptr<Scene> MakeGameOverScene(View& engine) {
+    return MakeTextScene(engine, {{"Game Over", 64}, {"Enter: retry    Esc: main menu", 28}},
+                         {{ECSEngine::Key::Enter, [](View* e) {
+                               e->PopScene();
+                               e->PopScene();
+                               e->AddScene(MakeGameScene(*e));
+                           }},
+                          {ECSEngine::Key::Escape, [](View* e) {
+                               e->PopScene();
+                               e->PopScene();
+                           }}});
+}
+
+std::shared_ptr<Scene> MakeWinScene(View& engine) {
+    return MakeTextScene(engine, {{"You Win!", 64}, {"Enter: main menu", 28}},
+                         {{ECSEngine::Key::Enter, [](View* e) {
+                             e->PopScene();
+                             e->PopScene();
+                         }}});
+}
+
 std::shared_ptr<Scene> MakeGameScene(View& engine) {
     auto gameScene = engine.MakeScene();
     auto& em = gameScene->GetEntityManager();
@@ -196,6 +279,23 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     shooter.entityId = playerId;
     em.AddComponent(playerId, shooter);
     em.AddComponent(playerId, ECSEngine::RespawnComponent{playerSpawn});
+
+    // Temporary test exit, past the first tall wall
+    ECSEngine::Point2D exitSpawn({2496, 584});
+    auto exitSprite =
+        spriteM.RegisterTexture(gResourcePath + "level/environment/flag.png", {{0, 0}, 281, 261});
+
+    auto exitId = em.CreateEntity("exit");
+    em.AddComponent(exitId, ECSEngine::LocationComponent{exitSpawn});
+
+    ECSEngine::CollisionComponent exitC{};
+    exitC.exit = 1;
+    exitC.collisionBox = {{0, 0}, 128, 120};
+    exitC.previousCollisionBox = exitC.collisionBox;
+    exitC.previousCollisionBox.topLeft += exitSpawn;
+    em.AddComponent(exitId, exitC);
+
+    em.AddComponent(exitId, ECSEngine::SpriteComponent{exitSprite, {{0, 0}, 128, 120}, true});
 
     // Temporary test enemy
     ECSEngine::Point2D enemySpawn({1408, 480});
@@ -284,6 +384,10 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::HealthSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::GameStateSystem<COMPONENTS>>(
+        [](View* e) { e->AddScene(MakePauseScene(*e)); },
+        [](View* e) { e->AddScene(MakeGameOverScene(*e)); },
+        [](View* e) { e->AddScene(MakeWinScene(*e)); }));
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
@@ -311,7 +415,7 @@ int main(int argc, char* argv[]) {
     soundM.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "wallSlide", 50.f);
     soundM.RegisterSound(gResourcePath + "error_008.ogg", "playerHurt", 50.f);
 
-    engine.AddScene(MakeGameScene(engine));
+    engine.AddScene(MakeMenuScene(engine));
     engine.Run();
     return 0;
 }

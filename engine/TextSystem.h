@@ -57,8 +57,10 @@ public:
             }
 
             auto& text = texts[i];
-            (void)text;
-            (void)window;
+
+            sf::Text label(mFont, text.text, text.size);
+            label.setPosition({text.position.x, text.position.y});
+            window->draw(label);
         }
 
         return kContinue;

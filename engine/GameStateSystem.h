@@ -3,10 +3,12 @@
 #include <functional>
 #include <utility>
 
+#include "CollisionComponent.h"
 #include "ECSEngine.h"
 #include "HealthComponent.h"
 #include "InputComponent.h"
 #include "Keyboard.h"
+#include "LocationComponent.h"
 
 namespace ECSEngine {
 
@@ -52,8 +54,47 @@ public:
             }
 
             auto& input = inputs[i];
-            (void)input;
-            (void)engine;
+            auto playerId = input.entity;
+
+            if (mEnded) {
+                continue;
+            }
+
+            if (input.keydown[Key::Escape] && !input.lastKeydown[Key::Escape]) {
+                mOnPause(engine);
+            }
+
+            if (em.template HasComponent<HealthComponent>(playerId)) {
+                auto& health = em.template GetComponent<HealthComponent>(playerId);
+                if (health.hp <= 0) {
+                    mEnded = true;
+                    mOnLose(engine);
+                }
+            }
+
+            if (mEnded || !em.template HasComponent<CollisionComponent>(playerId) ||
+                !em.template HasComponent<LocationComponent>(playerId)) {
+                continue;
+            }
+
+            Rect playerBox = em.template GetComponent<CollisionComponent>(playerId).collisionBox;
+            playerBox.topLeft += em.template GetComponent<LocationComponent>(playerId).loc;
+
+            // exits are not static and have no movement, so CollisionSystem ignores them;
+            // previousCollisionBox holds their world box (set by CollisionLateSystem)
+            auto& collisions = em.template GetComponentStorage<CollisionComponent>();
+            for (std::size_t j = 0; j < collisions.mStorage.size(); ++j) {
+                if (collisions.valid(j) == false) {
+                    continue;
+                }
+
+                auto& exitC = collisions[j];
+                if (exitC.exit == 1 && playerBox.Intersect(exitC.previousCollisionBox)) {
+                    mEnded = true;
+                    mOnWin(engine);
+                    break;
+                }
+            }
         }
 
         return kContinue;

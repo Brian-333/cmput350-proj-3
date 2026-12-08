@@ -73,11 +73,6 @@ public:
             float acceleration =
                 collision.onGround == 1 ? kGroundRunAcceleration : kAirRunAcceleration;
 
-            // Pause game (pressed this frame, not held)
-            if (input.keydown[Key::Escape] && !input.lastKeydown[Key::Escape]) {
-                // TODO: push the pause scene once the scene API exists
-            }
-
             // --- Aiming and shot charging (AI-assisted by Claude, see README "AI Usage") ---
             // Arrow keys aim. Holding builds charge; releasing fires a bolt (tap) or a heavy
             // shot (held). ShootSystem spawns the projectile from shooter.fire.

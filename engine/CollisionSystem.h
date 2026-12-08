@@ -291,13 +291,11 @@ public:
                     auto& playerMovement = idIsPlayer ? movement : movementOtherC;
                     auto& enemyLocation = idIsPlayer ? locationOtherC : locationC;
 
-                    if (!em.template HasComponent<HealthComponent>(playerId) ||
-                        !em.template HasComponent<RespawnComponent>(playerId)) {
+                    if (!em.template HasComponent<HealthComponent>(playerId)) {
                         continue;
                     }
 
                     auto& playerHealth = em.template GetComponent<HealthComponent>(playerId);
-                    auto& playerRespawn = em.template GetComponent<RespawnComponent>(playerId);
                     auto& enemy = em.template GetComponent<EnemyComponent>(enemyId);
 
                     if (playerHealth.invulnFrames == 0) {
@@ -309,12 +307,6 @@ public:
                         playerMovement.velocity.x = dx > 0 ? kPlayerKnockbackX : -kPlayerKnockbackX;
                         playerMovement.velocity.y = -kPlayerKnockbackY;
                         engine->GetSoundManager().GetSound("playerHurt").play();
-                    }
-
-                    if (playerHealth.hp <= 0) {
-                        playerMovement.velocity = {0, 0};
-                        playerLocation.loc = playerRespawn.loc;
-                        playerHealth.hp = playerHealth.maxHp;
                     }
                     continue;
                 }

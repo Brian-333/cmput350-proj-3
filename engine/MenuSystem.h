@@ -50,8 +50,12 @@ public:
             }
 
             auto& input = inputs[i];
-            (void)input;
-            (void)engine;
+
+            for (auto& [key, action] : mActions) {
+                if (input.keydown[key] && !input.lastKeydown[key]) {
+                    action(engine);
+                }
+            }
         }
 
         return kContinue;

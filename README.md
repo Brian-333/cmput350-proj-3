@@ -200,6 +200,34 @@ loop Damon had started writing.
 - `engine/CollisionSystem.h`: `kPlayerKnockbackFrames`, set on the player when hit
 - `engine/InputSystem.h`: speed clamp, friction, and jump cut skipped while knocked back
 
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> can you finish the menu implementation and systems? don't go over the top with anything it can be barebones for now. Do not deviate from the code style that i have been using
+
+**Code produced:**
+
+- `engine/MenuSystem.h`: runs the action of each key pressed this frame
+- `engine/GameStateSystem.h`: Escape pushes the pause scene; player hp reaching 0 pushes the game
+  over scene once
+- `engine/CollisionSystem.h`: removed the respawn on death (the game over scene handles it)
+- `engine/InputSystem.h`: removed the empty Escape check (moved to `GameStateSystem`)
+- `platformer/main.cpp`: `AddText`, `MakeTextScene`, and the menu, pause, game over, and win
+  scenes; `GameStateSystem` added to the game scene; the game starts on the menu
+
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> Lets make the win happen for when the player reaches the end rather than all enemies dead, and place a test win box after the first very tall wall the player climbs
+
+**Code produced:**
+
+- `engine/CollisionComponent.h`: `exit` flag
+- `engine/GameStateSystem.h`: calls `onWin` once when the player's box overlaps an exit
+- `platformer/main.cpp`: temporary exit entity (flag sprite) past the first tall wall
+
 ## Team
 
 | Area | Owner |
