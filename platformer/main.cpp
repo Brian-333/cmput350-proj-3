@@ -56,7 +56,9 @@ using MenuActions = ECSEngine::MenuSystem<COMPONENTS>::tMenuActions;
  * How a map's grid is laid out in the world.
  */
 struct MapLayout {
-    ECSEngine::Point2D origin{0, 0};  // World position of the top-left cell
+    // World position of the top-left cell. For parallax layers (layer != 128) this is where the
+    // layer sits when the camera's left edge is at world x = 0; it then scrolls at its layer's rate.
+    ECSEngine::Point2D origin{0, 0};
     float tileWidth = 64.f;           // World size of one grid cell
     float tileHeight = 64.f;
     // Source image pixels that span one cell's width. Every image in the map is scaled by

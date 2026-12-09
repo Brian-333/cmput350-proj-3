@@ -56,6 +56,9 @@ public:
         auto window = windowManager.GetWindow();
 
         sf::Texture& atlas = spriteManager.GetTexture();
+        // Parallax is measured from the camera's left edge, so every layer lines up with its map
+        // origin when the camera is at world x = 0 (the start of the level).
+        const float cameraLeft = windowManager.WindowToWorld(Point2D{0.f, 0.f}).x;
         std::vector<Drawable> drawables;
 
         for (const Entity& entity : entityManager) {
@@ -90,9 +93,7 @@ public:
 
             Point2D parallaxLoc = location.loc;
             if (spriteC.worldSpace) {
-                parallaxLoc.x += CalculateParallax(spriteC.layer,
-                    parallaxLoc.x,
-                    windowManager.GetWorldCenter());
+                parallaxLoc.x += CalculateParallax(spriteC.layer, cameraLeft);
             }
             Rect dst = spriteC.bounds;
             dst.topLeft += parallaxLoc;
@@ -170,12 +171,18 @@ static void AppendQuad(sf::VertexArray& verts,
     verts.append(bl);
 }
 
-static float CalculateParallax(int layer, float /*locationX*/, Point2D worldCenter) {
-    // f=1 lower layers scroll slower.
-    // Use a camera-only offset so tile spacing (and sky.map repetition) is preserved.
-    // newX = x + (1-f)*cam  →  WorldToWindow moves at rate f when the camera moves.
+/**
+ * Horizontal parallax offset for a world-space sprite. Layer 128 moves with the world; each layer
+ * below scrolls 5% slower than the one above it, and layers above 128 scroll faster (foreground).
+ * newX = x + (1 - f) * cameraLeft, so on screen the layer moves at f times the camera speed, and
+ * the offset is 0 when the camera's left edge is at world x = 0.
+ * @param layer The sprite's layer.
+ * @param cameraLeft The world x of the camera's left edge.
+ * @return The offset to add to the sprite's world x.
+ */
+static float CalculateParallax(int layer, float cameraLeft) {
     float f = std::pow(0.95f, static_cast<float>(128 - layer));
-    return (1.f - f) * worldCenter.x;
+    return (1.f - f) * cameraLeft;
 }
 struct Drawable {
     int layer;
