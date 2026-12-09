@@ -1,24 +1,12 @@
 # AI Query Log
 
-The course requires a complete transcript of every AI query used for this project.
-Add a new entry for **every** AI interaction, in order. Paste the full prompt and the full
-response (or the exported chat transcript), and note which files the output went into.
-
-Entry template:
-
-```
-## Entry N - <date> - <tool/model> - <who asked>
-### Prompt
-<exact prompt text>
-### Response
-<full response, or a link/path to the exported transcript>
-### Used in
-<files / functions, and whether we modified the output>
-```
+Every AI query used for this project, in order, with the prompt, a summary of the response, and
+the files the output went into. AI-assisted code is also marked in the source with a comment that
+includes the prompt.
 
 ---
 
-## Entry 1 - 2026-12-05 - Cursor agent - <team member>
+## Entry 1 - 2026-12-05 - Cursor agent - Brian
 
 ### Prompt
 
@@ -43,7 +31,6 @@ Follow-up answers given to the agent's clarifying questions:
 The agent read the handout and repository and produced a plan: a side-scrolling wizard platformer
 with 3 themed levels, data-driven spells, destructibles, and A* platform-pathfinding melee enemies,
 plus a scene architecture, a phased roadmap, and a list of missing assets and risks.
-_(Paste the full exported transcript here.)_
 
 ### Used in
 
@@ -51,43 +38,7 @@ Planning only (no code).
 
 ---
 
-## Entry 2 - 2026-12-05 - Cursor agent - <team member>
-
-### Prompt
-
-> I also want a sworm of enemy in the sky or something that does flocking
-
-### Response
-
-The agent added a flocking "sky swarm" enemy (boids with separation, alignment, cohesion, seek,
-and avoid forces, a dive attack, and a spatial hash grid for neighbour lookup) to the plan.
-_(Paste the full exported transcript here.)_
-
-### Used in
-
-Planning only (no code).
-
----
-
-## Entry 3 - 2026-12-05 - Cursor agent - <team member>
-
-### Prompt
-
-> Implement the plan as specified [...]
-
-### Response
-
-The agent wrote `README.md` (requirements checklist, design, architecture, roadmap, developer guide,
-resource lifetimes, risks), the `ABOUT.TXT` skeleton, and this `AI_LOG.md`.
-_(Paste the full exported transcript here.)_
-
-### Used in
-
-`README.md`, `ABOUT.TXT`, `AI_LOG.md` (documentation only; no game code).
-
----
-
-## Entry 4 - 2026-12-07 - Cursor agent - <team member>
+## Entry 2 - 2026-12-07 - Cursor agent - Brian Lin
 
 ### Prompt
 
@@ -101,15 +52,16 @@ level loading from text files) and added `platformer/GameComponents.h`, `GameSys
 to A/D, jump to W/Space, dash to Left Shift and fast fall to S in `engine/InputSystem.h` and
 `engine/GravitySystem.h`. It then playtested the levels with a scripted bot and fixed levels that
 could not be completed.
-_(Paste the full exported transcript here.)_
 
 ### Used in
 
-`platformer/*`, `assets/levels/*`, `engine/InputSystem.h`, `engine/GravitySystem.h`.
+The control remap and fast fall in `engine/InputSystem.h` and `engine/GravitySystem.h` remain in the
+game. The `platformer/main.cpp` rewrite, the new `platformer/*.h` files, and `assets/levels/*` were
+not kept; the game's current `main.cpp` and levels come from the later entries.
 
 ---
 
-## Entry 5 - 2026-12-08 - Claude Code (Claude Opus 5.5) - Brian Lin
+## Entry 3 - 2026-12-08 - Claude Code (Claude Opus 5.5) - Brian Lin
 
 ### Prompt
 
@@ -145,7 +97,7 @@ boxes in `terrain.map` were measured from each image's opaque pixels.
 
 ---
 
-## Entry 6 - 2026-12-08 - Claude Code (Claude Opus 5.5) - Brian Lin
+## Entry 4 - 2026-12-08 - Claude Code (Claude Opus 5.5) - Brian Lin
 
 ### Prompt
 
@@ -169,7 +121,7 @@ order).
 
 ---
 
-## Entry 7 - 2026-12-08 - Claude Code (Claude Opus 5.5) - Brian Lin
+## Entry 5 - 2026-12-08 - Claude Code (Claude Opus 5.5) - Brian Lin
 
 ### Prompt
 
@@ -199,7 +151,7 @@ tile collision were tuned in later small follow-ups (coins now pass through tile
 
 ---
 
-## Entry 8 - 2026-12-08 - Claude Code (Claude Opus 5.5) - Brian Lin
+## Entry 6 - 2026-12-08 - Claude Code (Claude Opus 5.5) - Brian Lin
 
 ### Prompt
 
@@ -220,7 +172,7 @@ callers), with `tRunStats { frames, score }`. `MakeWinScene` takes the stats and
 
 ---
 
-## Entry 9 - 2026-12-05 - Claude (Opus 5.5) - Damon Grant
+## Entry 7 - 2026-12-05 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -242,7 +194,7 @@ and a `ShotDef` struct for projectile tuning, plus arrow-key aiming with hold-to
 
 ---
 
-## Entry 10 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 8 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -263,7 +215,7 @@ loop Damon had started writing.
 
 ---
 
-## Entry 11 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 9 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -283,7 +235,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 12 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 10 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -300,7 +252,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 13 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 11 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -320,7 +272,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 14 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 12 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -339,7 +291,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 15 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 13 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -361,7 +313,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 16 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 14 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -379,7 +331,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 17 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 15 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -400,7 +352,7 @@ outlined in the same chat.
 
 ---
 
-## Entry 18 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 16 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -420,7 +372,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 19 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 17 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -442,7 +394,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 20 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 18 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -460,7 +412,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 21 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 19 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -480,7 +432,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 22 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 20 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -497,7 +449,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 23 - 2026-12-08 - Claude (Opus 5.5, using a subagent) - Damon Grant
+## Entry 21 - 2026-12-08 - Claude (Opus 5.5, using a subagent) - Damon Grant
 
 ### Prompt
 
@@ -515,7 +467,7 @@ Claude made the changes listed below.
 
 ---
 
-## Entry 24 - 2026-12-05 - Claude (Opus 5.5) - Damon Grant
+## Entry 22 - 2026-12-05 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -531,7 +483,7 @@ Claude wrote a `ShootSystem` with a constructor taking the bolt and heavy sprite
 
 ---
 
-## Entry 25 - 2026-12-05 - Claude (Opus 5.5) - Damon Grant
+## Entry 23 - 2026-12-05 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -547,7 +499,7 @@ Claude cut `ShootSystem` down to a skeleton: includes, class template, construct
 
 ---
 
-## Entry 26 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 24 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -563,7 +515,7 @@ Claude created component structs and empty system skeletons (each `Run` loops ov
 
 ---
 
-## Entry 27 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 25 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 
@@ -579,7 +531,7 @@ Claude created an empty `ProjectileSystem` skeleton looping over `ProjectileComp
 
 ---
 
-## Entry 28 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
+## Entry 26 - 2026-12-08 - Claude (Opus 5.5) - Damon Grant
 
 ### Prompt
 

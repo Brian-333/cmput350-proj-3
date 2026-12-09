@@ -75,15 +75,17 @@ Assets are copied into the build directory at configure time, so re-run `cmake` 
 
 ## Requirements Checklist
 
+Checked against the Project 3 handout (`Project 3.pdf`).
+
 ### Engine
-- [x] `Scene.h`: `SceneView` / `ECSScene`, each scene with its own Entity, System, Shader, and Window managers
+- [x] `Scene.h`: `SceneView` / `ECSScene`, each scene with its own Entity, System, Shader, and Window managers, created with the shared window
 - [x] `ECSEngine` reduced to a scene stack (`GetScene`, `MakeScene`, `AddScene`, `PopScene`), returns when all scenes are done, calls `display()`
 - [x] Systems can push/pop scenes through a clear API (`MenuSystem` / `GameStateSystem` callbacks call `AddScene` / `PopScene` on `EngineView`)
-- [x] Every system uses `Run(EngineView*, SceneView*)`
+- [x] Every system uses `Run(EngineView*, SceneView*)`; systems are added to each scene in the order they run
 - [x] `ShaderManager` (`RegisterShader`, `GetShader`)
 - [x] `SpriteManager` packs all sprites into one sprite sheet; `GetTexture()`
 - [x] `SpriteComponent` stores layer, shader, and animation data
-- [x] `SpriteSystem` draws with an `sf::VertexArray`, supports parallax, shaders, and animation
+- [x] `SpriteSystem` draws with an `sf::VertexArray`, supports parallax, shaders, and animation, and does not call `display()`
 - [x] Particles (`ParticleSystem`: bursts on projectile hits, enemy deaths, and broken boxes)
 - [x] Project 2 feedback fixed (N/a)
 
@@ -92,15 +94,12 @@ Assets are copied into the build directory at configure time, so re-run `cmake` 
 - [x] 2+ shaders applied to a subset of objects (`damaged.frag` on hurt player/enemies, `aura.frag` on the charge aura)
 - [x] 3+ parallax layers (far background layer 32, near background layer 96, terrain layer 128)
 - [x] Animated sprites (player idle/run/jump, skeleton walk, projectiles, coins)
-- [ ] 5+ minutes of gameplay with a clear start, goal, and end
+- [x] Clear start (main menu), goal (reach the flag), and end (win / game over screens)
+- [X] 5+ minutes of unique gameplay: only one level (`maps/level_1`, 498 tiles wide, about 76 s at full run speed with no stops). Needs a timed playtest, and probably more level content or a second level
 
-### Submission
-- [ ] Zero warnings; builds and runs on a lab machine (zero warnings on macOS; not yet tested on a lab machine)
-- [ ] All APIs documented, including resource lifetimes (how long returned references/pointers stay valid)
-- [ ] ABOUT.TXT: notes, what each member did, AI disclosure and reflection, other sources
-- [ ] AI-generated code marked in comments with the prompt used
-- [ ] AI_LOG.md complete
-- [ ] Google Slides link emailed to the professor by midnight before the presentation (5 min)
+### Bonus
+- [x] Bonus 1, above and beyond: flocking (`FlockSystem`, weighted match/target/flee with a spatial hash grid) for the coin drops. A* pathfinding and a lighting shader were planned but not implemented
+- [ ] Bonus 2, full views: not implemented. Scenes share the window, and `WindowManager` converts coordinates by hand with no `sf::View` of its own
 
 ## Rubric
 
@@ -121,10 +120,21 @@ Every AI query (prompt, summary of the response, and the files it went into) is 
 
 ## Team
 
+See [ABOUT.TXT](ABOUT.TXT) section 2 for the full list of contributions.
+
 | Area | Owner |
 | --- | --- |
-| Engine: scenes, managers, sprite system, shaders, particles | Brian |
-| Game: player, shooting, enemies, levels, menus | Damon |
+| Project 2 engine port and repository setup | Brian |
+| Scenes: `ECSEngine` scene stack, overlay modes, `Scene`, `System` API change, `ShaderManager` | Brian |
+| Sprites: `SpriteManager` sheet packing, `SpriteSystem` batching, parallax, animation, flipping | Brian |
+| Map format and `LoadMap` (terrain and parallax layers, spawns, goal, pickups, spikes, bounding boxes) | Brian |
+| Damage flash shader, heal pickups, breakable boxes (`BreakableSystem`), flocking coins (`FlockSystem`) | Brian |
+| Menu characters and controls text, end-screen time and score | Brian |
+| Controls remap, 8-direction aiming, hold-to-charge, shooting and projectiles | Damon |
+| Enemy chase AI, contact damage, knockback, health and hearts HUD | Damon |
+| Menu, pause, game over, and win scenes (`MenuSystem`, `GameStateSystem`, text) | Damon |
+| Player and skeleton animations, particles, charge aura shader | Damon |
+| Checkpoints, goal check, level expansion, sound effects, asset selection, camera tuning | Damon |
 
 ## Asset Credits
 

@@ -4,7 +4,7 @@ CMPUT 350 - Project 3: Wizard Game
 Team members
 ------------
 - Damon Grant (dcgrant)
-- Brian Lin (<ccid>)
+- Brian Lin (shihhsu1)
 
 
 1. Implementation notes
@@ -101,17 +101,18 @@ Every AI query, with the files it went into, is logged in AI_LOG.md.
 AI-assisted code (see AI_LOG.md for the prompts):
 | Area | Tool | AI_LOG.md entries |
 |------|------|-------------------|
-| Project plan and README/ABOUT/AI_LOG templates | Cursor agent | 1-3 |
-| main.cpp rewrite for the new game | Cursor agent | 4 |
-| Map loader for the new sprites and map format | Claude Code | 5 (Brian) |
-| Flocking system | Claude Code | 6-7 (Brian) |
-| End-screen time and score | Claude Code | 8 (Brian) |
-| Shooting: ShooterComponent, aiming, ShootSystem, projectile collision | Claude | 9-11, 24-25, 27 (Damon) |
-| Enemies, health, contact damage, knockback | Claude | 12-14, 26 (Damon) |
-| Menu, pause, game over, win scenes; win at the goal | Claude | 15-16, 28 (Damon) |
-| Animation, projectile art and hitboxes | Claude | 17-18, 22 (Damon) |
-| Particles and the charge aura shader | Claude | 19-21 (Damon) |
-| Level expansion (map data) | Claude subagent | 23 (Damon) |
+| Project plan and README/ABOUT/AI_LOG templates | Cursor agent | 1 |
+| main.cpp rewrite for the new game | Cursor agent | 2 |
+| Map loader for the new sprites and map format | Claude Code | 3 (Brian) |
+| Flocking system | Claude Code | 4-5 (Brian) |
+| End-screen time and score | Claude Code | 6 (Brian) |
+| Smaller fixes and tweaks: damage flash shader, heal pickups, parallax offset fix, sprite flipping, pausing animations, menu sprites and controls text, coin speed and tile pass-through, merge conflicts, README checklist | Claude Code | Not logged individually (small changes); Brian |
+| Shooting: ShooterComponent, aiming, ShootSystem, projectile collision | Claude | 7-9, 22-23, 25 (Damon) |
+| Enemies, health, contact damage, knockback | Claude | 10-12, 24 (Damon) |
+| Menu, pause, game over, win scenes; win at the goal | Claude | 13-14, 26 (Damon) |
+| Animation, projectile art and hitboxes | Claude | 15-16, 20 (Damon) |
+| Particles and the charge aura shader | Claude | 17-19 (Damon) |
+| Level expansion (map data) | Claude subagent | 21 (Damon) |
 
 Other external sources (Stack Overflow, tutorials, documentation snippets):
 | File / function | Source (URL) | What was used |
@@ -130,4 +131,7 @@ sure it kept my style so that I could easily understand the code. It was also ve
 answering questions about the game logic and why things worked.
 
 Brian:
-<Brian's reflection>
+I found AI really useful for finding bugs and for writing larger, complex code that does not need
+a lot of creativity, like parsing the new map format that I made for the new game. AI is great at
+single tasks and small changes. Some errors are tedious to find and trace through by hand, while
+AI can check the whole codebase and trace a small error that would otherwise take a long time.
