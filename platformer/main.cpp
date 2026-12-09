@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include "AnimationSetComponent.h"
+#include "AnimationStateSystem.h"
 #include "CameraSystem.h"
 #include "CollisionComponent.h"
 #include "CollisionLateSystem.h"
@@ -46,7 +48,8 @@ std::string gResourcePath = "../assets/";
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, \
         ECSEngine::ShooterComponent, ECSEngine::HealthComponent, ECSEngine::EnemyComponent, \
-        ECSEngine::ProjectileComponent, ECSEngine::TextComponent, ECSEngine::HeartComponent
+        ECSEngine::ProjectileComponent, ECSEngine::TextComponent, ECSEngine::HeartComponent, \
+        ECSEngine::AnimationSetComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
@@ -234,6 +237,23 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
     return info;
 }
 
+/**
+ * Register every 128x128 frame of a horizontal sprite strip so the frames get consecutive
+ * SpriteIDs, as the sprite system's animation expects.
+ * @param spriteM The sprite manager to register the frames with.
+ * @param path Path to the strip image.
+ * @param count Number of frames in the strip.
+ * @return The strip's first SpriteID and frame count.
+ */
+ECSEngine::Animation RegisterStrip(ECSEngine::SpriteManager& spriteM, const std::string& path,
+                                   int count) {
+    ECSEngine::Animation animation{spriteM.RegisterTexture(path, {{0, 0}, 128, 128}), count};
+    for (int i = 1; i < count; ++i) {
+        (void)spriteM.RegisterTexture(path, {{static_cast<float>(i) * 128.f, 0.f}, 128, 128});
+    }
+    return animation;
+}
+
 std::shared_ptr<Scene> MakeMenuScene(View& engine);
 std::shared_ptr<Scene> MakeGameScene(View& engine);
 std::shared_ptr<Scene> MakePauseScene(View& engine);
@@ -340,15 +360,17 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     MapInfo terrain = LoadMap(engine, *gameScene, levelDir + "terrain.map", imageDir);
 
     // Place player on the map's spawn point, feet on the bottom of the cell
-    constexpr float kPlayerSize = 96.f;
+    constexpr float kPlayerSize = 160.f;
+    constexpr int kAnimationFrameDuration = 6;  // engine frames per animation frame
     ECSEngine::Point2D playerSpawn({832, 512});
     if (!terrain.playerSpawns.empty()) {
         playerSpawn = terrain.playerSpawns.front();
         playerSpawn.y -= kPlayerSize;
     }
 
-    auto playerSprite = spriteM.RegisterTexture(
-        gResourcePath + "spritesheet-characters-default.png", {{0, 0}, 128, 128});
+    ECSEngine::Animation wizardIdle = RegisterStrip(spriteM, gResourcePath + "wizard/idle.png", 8);
+    ECSEngine::Animation wizardRun = RegisterStrip(spriteM, gResourcePath + "wizard/run.png", 8);
+    ECSEngine::Animation wizardJump = RegisterStrip(spriteM, gResourcePath + "wizard/jump.png", 8);
 
     auto playerId = em.CreateEntity("player");
     em.AddComponent(playerId, ECSEngine::LocationComponent{playerSpawn});
@@ -357,12 +379,18 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
 
     ECSEngine::CollisionComponent playerC{};
     playerC.staticEntity = 0;
-    playerC.collisionBox = {{18, 20}, 61, 76};
+    playerC.collisionBox = {{45, 80}, 45, 80};
     playerC.previousCollisionBox = playerC.collisionBox;
     playerC.previousCollisionBox.topLeft += playerSpawn;
     em.AddComponent(playerId, playerC);
 
-    em.AddComponent(playerId, ECSEngine::SpriteComponent{playerSprite, {{0, 0}, kPlayerSize, kPlayerSize}, true});
+    ECSEngine::SpriteComponent playerSprite{wizardIdle.first, {{0, 0}, kPlayerSize, kPlayerSize}, true};
+    playerSprite.firstFrame = wizardIdle.first;
+    playerSprite.frameCount = wizardIdle.count;
+    playerSprite.frameDuration = kAnimationFrameDuration;
+    em.AddComponent(playerId, playerSprite);
+    em.AddComponent(playerId,
+                    ECSEngine::AnimationSetComponent{playerId, wizardIdle, wizardRun, wizardJump});
     em.AddComponent(playerId, ECSEngine::InputComponent(playerId));
     ECSEngine::ShooterComponent shooter{};
     shooter.entityId = playerId;
@@ -370,9 +398,9 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     em.AddComponent(playerId, ECSEngine::RespawnComponent{playerSpawn});
 
     // Enemies on the map's enemy spawn points, feet on the bottom of the cell
-    constexpr float kEnemySize = 144.f;
-    auto enemySprite =
-        spriteM.RegisterTexture(gResourcePath + "skeleton/warrior/walk.png", {{0, 0}, 128, 128});
+    constexpr float kEnemySize = 160.f;
+    ECSEngine::Animation skeletonWalk =
+        RegisterStrip(spriteM, gResourcePath + "skeleton/warrior/walk.png", 7);
     for (ECSEngine::Point2D enemySpawn : terrain.enemySpawns) {
         enemySpawn.y -= kEnemySize;
         auto enemyId = em.CreateEntity("skeleton");
@@ -381,14 +409,18 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         em.AddComponent(enemyId, ECSEngine::GravityComponent{{0.f, 0.5f}, 0});
 
         ECSEngine::CollisionComponent enemyC{};
-        enemyC.collisionBox = {{27, 30}, 92, 114};
+        enemyC.collisionBox = {{60, 80}, 55, 80};
         enemyC.previousCollisionBox = enemyC.collisionBox;
         enemyC.previousCollisionBox.topLeft += enemySpawn;
         em.AddComponent(enemyId, enemyC);
 
-        em.AddComponent(enemyId, ECSEngine::SpriteComponent{enemySprite,
-                                                            {{0, 0}, kEnemySize, kEnemySize},
-                                                            true});
+        ECSEngine::SpriteComponent enemySprite{skeletonWalk.first,
+                                               {{0, 0}, kEnemySize, kEnemySize},
+                                               true};
+        enemySprite.firstFrame = skeletonWalk.first;
+        enemySprite.frameCount = skeletonWalk.count;
+        enemySprite.frameDuration = kAnimationFrameDuration;
+        em.AddComponent(enemyId, enemySprite);
         em.AddComponent(enemyId, ECSEngine::HealthComponent{enemyId, 3, 3});
 
         ECSEngine::EnemyComponent enemy{};
@@ -473,6 +505,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::AnimationStateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::HealthSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GameStateSystem<COMPONENTS>>(
         [](View* e) { e->AddScene(MakePauseScene(*e)); },

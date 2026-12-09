@@ -12,8 +12,6 @@
 
 namespace ECSEngine {
 
-const float kShooterHalfSize = 48.f;  // half the player sprite size, to fire from its center
-
 /**
  * Spawns a projectile for every shooter that requested a shot this frame
  */
@@ -76,8 +74,14 @@ public:
 
             // copy, since adding a LocationComponent below can move the storage
             Point2D bulletSpawn = em.template GetComponent<LocationComponent>(shooterId).loc;
-            bulletSpawn.x += kShooterHalfSize - def.size / 2;
-            bulletSpawn.y += kShooterHalfSize - def.size / 2;
+            if (em.template HasComponent<CollisionComponent>(shooterId)) {
+                // fire from the center of the shooter's body
+                Rect box = em.template GetComponent<CollisionComponent>(shooterId).collisionBox;
+                bulletSpawn.x += box.topLeft.x + box.width / 2;
+                bulletSpawn.y += box.topLeft.y + box.height / 2;
+            }
+            bulletSpawn.x -= def.size / 2;
+            bulletSpawn.y -= def.size / 2;
 
             auto bulletId = em.CreateEntity("bullet");
             em.AddComponent(bulletId, LocationComponent{bulletSpawn});

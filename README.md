@@ -228,6 +228,23 @@ loop Damon had started writing.
 - `engine/GameStateSystem.h`: calls `onWin` once when the player's box overlaps an exit
 - `platformer/main.cpp`: temporary exit entity (flag sprite) past the first tall wall
 
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> Ok lets do it, make sure to keep the same style of code that I have been using rather than do shortcuts that dont make sense
+
+"It" was swapping in the wizard and skeleton sprite strips and animating them, as Claude had
+outlined in the same chat.
+
+**Code produced:**
+
+- `engine/AnimationSetComponent.h`: `Animation` and `AnimationSetComponent`
+- `engine/AnimationStateSystem.h`: picks the idle, run, or jump animation from movement and contact
+- `engine/ShootSystem.h`: projectiles fire from the center of the shooter's collision box
+- `platformer/main.cpp`: `RegisterStrip`; wizard player (idle/run/jump) and skeleton walk
+  animations, both drawn at 160x160 with body-sized collision boxes
+
 ## Team
 
 | Area | Owner |
