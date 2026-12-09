@@ -64,6 +64,11 @@ using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
 using MenuActions = ECSEngine::MenuSystem<COMPONENTS>::tMenuActions;
 
+// Written with help of Claude Code (Claude Opus 5.5).
+// Prompts: "Change the map loader to read the new sprites and also change it to that it uses the
+// new system for sprite packing", "Update the map loader and maps to use bounding box", and
+// "Non collision objects should also be using boundbox reading so they may be able to remove the
+// extra spaces for displaying". Covers MapLayout, MapInfo, MapTile, and LoadMap below.
 /**
  * How a map's grid is laid out in the world.
  */
@@ -442,6 +447,9 @@ std::shared_ptr<Scene> MakeGameOverScene(View& engine) {
                            }}});
 }
 
+// Written with help of Claude Code (Claude Opus 5.5).
+// Prompt: "For the end screen, show total time taken and score". Covers FormatTime and the
+// stats lines in MakeWinScene.
 /**
  * Format a frame count as minutes and seconds, for example "1:05.3".
  * @param frames Frames at the engine's 60 frames per second.

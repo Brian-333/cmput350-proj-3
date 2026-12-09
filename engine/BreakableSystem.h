@@ -14,6 +14,9 @@
 
 namespace ECSEngine {
 
+// Written with help of Claude Code (Claude Opus 5.5).
+// Prompt: "Change it so that the boxes are breakable and create coins the slowly flock towards
+// the player" (the CollisionSystem marks hit tiles as broken; this system removes them).
 /**
  * Removes breakable tiles that a projectile hit this frame (CollisionComponent::broken, set by the
  * CollisionSystem) and drops coins in their place. The coins pop up out of the tile, then slowly

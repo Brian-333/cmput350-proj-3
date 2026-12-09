@@ -5,6 +5,9 @@
 
 namespace ECSEngine {
 
+// Written with help of Claude Code (Claude Opus 5.5).
+// Prompts: "Create flocking system using the formula 0.3(match)+0.4(target)+0.3(flee)" and
+// "Change the flocknig system so it can be used for any entity".
 /**
  * Makes any entity a boid in a flock. The FlockSystem steers it by setting the velocity in its
  * MovementComponent, so the entity also needs a LocationComponent and a MovementComponent (and

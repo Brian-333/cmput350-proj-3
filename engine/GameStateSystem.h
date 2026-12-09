@@ -13,6 +13,9 @@
 
 namespace ECSEngine {
 
+// Written with help of Claude Code (Claude Opus 5.5).
+// Prompt: "For the end screen, show total time taken and score". Covers tRunStats, the frame
+// counter, Stats(), and the tEndAction callbacks below.
 /**
  * How a level went, passed to the lose and win actions.
  */
