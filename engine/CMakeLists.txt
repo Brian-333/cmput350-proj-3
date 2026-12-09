@@ -43,6 +43,7 @@ set(ECS_COMPONENT_FILES
     EnemyComponent.h
     ProjectileComponent.h
     TextComponent.h
+    AnimationSetComponent.h
 )
 
 set(ECS_SYSTEM_FILES
@@ -62,6 +63,7 @@ set(ECS_SYSTEM_FILES
     TextSystem.h
     MenuSystem.h
     GameStateSystem.h
+    AnimationStateSystem.h
 )
 
 set(ECS_MANAGER_FILES
