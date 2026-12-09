@@ -7,7 +7,7 @@
 
 namespace ECSEngine {
 
-// Written with help of Claude; prompts in README "AI Usage".
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * A short-lived particle. ParticleSystem moves it, shrinks it, and removes it when it runs out.
  */

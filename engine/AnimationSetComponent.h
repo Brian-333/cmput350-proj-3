@@ -5,7 +5,7 @@
 
 namespace ECSEngine {
 
-// Written with help of Claude; prompts in README "AI Usage".
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * A run of consecutive SpriteIDs that make up one animation.
  */

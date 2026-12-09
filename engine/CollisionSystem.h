@@ -30,8 +30,7 @@ const float kPlayerKnockbackX = 8.f;
 const float kPlayerKnockbackY = 8.f;
 const int kPlayerKnockbackFrames = 10;
 
-// Parts written with help of Claude (enemy, projectile, checkpoint, particle code); prompts in
-// README "AI Usage".
+// Parts written with help of Claude (enemy, projectile, checkpoint, particles); see AI_LOG.md.
 /**
  * Resolves collisions between dynamic entities and static tiles, and between dynamic entities.
  */

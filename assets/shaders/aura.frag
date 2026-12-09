@@ -1,4 +1,4 @@
-// Written with help of Claude; prompts in README "AI Usage".
+// Written with help of Claude; prompts in AI_LOG.md.
 // Charge aura: a soft glowing ring that fades in as the heavy shot charges.
 uniform float charge;   // 0 = not charging, 1 = heavy shot ready
 uniform float time;     // seconds, for the pulse

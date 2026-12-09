@@ -12,7 +12,7 @@ namespace ECSEngine {
 
 const float kRunAnimationSpeed = 1.f;  // horizontal speed above which the run animation plays
 
-// Written with help of Claude; prompts in README "AI Usage".
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * Picks the idle, run, or jump animation for each entity with an AnimationSetComponent.
  */

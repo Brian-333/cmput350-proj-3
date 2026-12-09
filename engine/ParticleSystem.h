@@ -18,7 +18,7 @@ const int kParticleMinLifetime = 20;
 const int kParticleMaxLifetime = 40;
 const int kParticleLayer = 150;  // Drawn above the gameplay layer
 
-// Written with help of Claude; prompts in README "AI Usage".
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * Spawns requested particle bursts, then moves, shrinks, and removes particles.
  */

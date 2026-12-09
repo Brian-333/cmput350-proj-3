@@ -16,7 +16,7 @@ const float kAuraTimeStep = 1.f / 60.f;  // Seconds per frame, for the shader's 
 const int kAuraDelayFrames =
     10;  // Charge frames before the aura starts, so quick taps show nothing
 
-// Written with help of Claude; prompts in README "AI Usage".
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * Keeps each aura centered on its owner and sets the aura shader's charge from the owner's
  * ShooterComponent. The aura is hidden (size 0) when not charging or when shaders are unavailable.

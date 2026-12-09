@@ -1,60 +1,117 @@
-CMPUT 350 - Project 3: Hexbound (working title)
-================================================
+CMPUT 350 - Project 3: Wizard Game
+==================================
 
 Team members
 ------------
-- <Name 1> (<ccid>)
-- <Name 2> (<ccid>)
+- Damon Grant (dcgrant)
+- Brian Lin (<ccid>)
 
 
 1. Implementation notes
 -----------------------
 Engine
-- Scene stack semantics (pausesBelow / drawsBelow): <describe>
-- How systems push/pop scenes: <describe>
-- Full views (bonus 2): <describe how each scene's WindowManager/sf::View works>
+- Scene stack: ECSEngine owns a stack of scenes and runs the top one each frame. Each scene has a
+  tSceneMode: kSceneOpaque (scenes below are hidden and frozen: menu, gameplay, game over, win),
+  kSceneOverlayPause (scenes below are drawn but frozen: pause), or kSceneOverlayRun (scenes below
+  keep running). Frozen scenes still run their draw-only systems (IsDrawSystem). Only the top
+  scene receives keyboard input. When all scenes are popped, Run() returns.
+- Pushing/popping scenes: systems call EngineView::MakeScene / AddScene / PopScene. Requests are
+  applied between frames, so a system may safely pop the scene it is running in. MenuSystem and
+  GameStateSystem take callbacks (built in main.cpp) that push or pop scenes, so engine code does
+  not depend on the game's scene-building functions. The main menu stays at the bottom of the
+  stack; gameplay, pause, game over, and win are pushed above it, and Retry/New Game build a fresh
+  gameplay scene.
+- Each scene has its own EntityManager, SystemManager, ShaderManager, and WindowManager (sharing
+  the engine's window but with its own camera).
 
 Resource managers
-- SpriteManager sprite-sheet packing: <describe algorithm and limits>
-- ShaderManager: <describe>
-- Resource lifetimes: see "Resource Ownership and Lifetimes" in README.md
+- SpriteManager: RegisterTexture copies each sprite into one sprite sheet using row packing
+  (mColMinX / mRowMinY / mRowMaxY, 2048 px wide rows, 1 px padding) and returns a SpriteID.
+  Registering the same path and rectangle again returns the existing ID, so rebuilding a scene
+  does not grow the sheet. Frames of an animation are registered in order so their IDs are
+  consecutive.
+- ShaderManager: RegisterShader(path, name) loads a fragment shader; GetShader(name) returns a
+  non-owning pointer valid for the life of the scene (nullptr if not loaded or unsupported).
+- Resource lifetimes are documented in each manager's header.
 
 Sprite system
-- Vertex array batching per (layer, shader): <describe>
-- Parallax layers and factors: <describe>
-- Animation: <describe>
+- All sprites are drawn from the shared sprite sheet with one sf::VertexArray per (layer, shader)
+  batch, sorted back to front with a stable sort.
+- Parallax: world-space sprites on layers below 128 scroll at 0.95^(128 - layer) of the camera
+  speed. The level uses three layers: far background (32), near background (96), and terrain and
+  gameplay (128). Layers above 128 move with the world and draw on top (particles).
+- Animation: SpriteComponent stores firstFrame, frameCount, frameDuration, frameTimer, and loop;
+  SpriteSystem advances frames. AnimationStateSystem switches the player between idle, run, and
+  jump. Sprites flip horizontally based on velocity.
 
 Gameplay systems
-- Spells / SpellRegistry: <describe>
-- Pathfinding (platform nav graph + A*): <describe>
-- Flocking (boids + spatial hash grid): <describe>
-- Particles: <describe>
-- Shaders used and where: <list>
+- Shooting: tapping the arrow keys fires a bolt; holding them charges a heavy shot (8 aim
+  directions, a short grace period keeps diagonals). Projectiles have light gravity, animated
+  sprites, smaller hitboxes than their sprites, and a lifetime (ProjectileSystem).
+- Enemies: skeletons chase the player when within range (EnemyAISystem), deal contact damage with
+  knockback and invulnerability frames, and die to projectiles.
+- Health: hearts HUD, health pickups, spikes, and falling cost a heart; checkpoints set the
+  respawn point. Reaching 0 health shows the game over scene; reaching the goal flag shows the
+  win scene with the time and score.
+- Breakable boxes drop coins; coins flock toward the player (FlockSystem: weighted alignment,
+  targeting, and separation, with a spatial hash grid for neighbours).
+- Particles: CollisionSystem queues bursts on a ParticleEmitterComponent; ParticleSystem spawns
+  them and moves them with std::fma, shrinking and removing them as they age. Bursts happen on
+  projectile hits (bigger for heavy shots), enemy deaths, and broken boxes.
+- Shaders: damaged.frag flashes the player and enemies while they are hurt; aura.frag draws a
+  glowing ring around the player while charging a heavy shot, at full brightness (pulsing) when
+  fully charged.
 
 Known issues / limitations
-- <list>
+- SpawnSystem (from Project 2) is still added to the game scene but nothing uses it.
 
 
 2. Contributions by team member
 -------------------------------
-<Name 1>:
-- <list of features/files>
+Damon Grant:
+- Controls remap; 8-direction aiming with hold-to-charge (InputSystem, ShooterComponent)
+- ShootSystem, ProjectileComponent, ProjectileSystem; projectile collision, damage, and art
+- Enemy chase AI (EnemyAISystem, EnemyComponent); player/enemy contact damage and knockback
+- HealthComponent, HealthSystem, and the hearts HUD
+- Scenes: MakeGameScene refactor, menu, pause, game over, and win scenes (MenuSystem,
+  GameStateSystem, TextComponent, TextSystem)
+- Player and skeleton sprites and animations (AnimationSetComponent, AnimationStateSystem)
+- Particles (ParticleComponent, ParticleSystem) and the charge aura shader (AuraComponent,
+  AuraSystem, aura.frag)
+- Checkpoints, goal/exit check, level expansion, sound effects, asset selection, camera tuning
 
-<Name 2>:
-- <list of features/files>
+Brian Lin:
+- Ported the Project 2 engine and set up the Project 3 repository
+- Scene, ECSEngine scene stack and overlay modes, ShaderManager, and the System API change
+- SpriteManager sprite-sheet packing; SpriteSystem vertex-array batching, parallax, animation,
+  and sprite flipping
+- Map format and LoadMap (terrain and parallax decor layers, spawns, goal, pickups, spikes)
+- damaged.frag shader and damage flash; heal pickups; spikes for falling
+- BreakableSystem and FlockSystem (breakable boxes and flocking coins)
+- Menu visuals and end-screen stats (time and score)
 
 
 3. AI and external code disclosure
 ----------------------------------
-All AI-generated code is marked in the source with a comment of the form:
-    // AI-generated (<tool/model>): prompt "<prompt summary>" - see AI_LOG.md #<entry>
-The complete transcript of every AI query is in AI_LOG.md.
+AI-assisted code is marked in the source with a one-line comment such as
+    // Written with help of Claude; prompts in AI_LOG.md.
+or "Written with help of Cursor" / "Written with help of Claude Code", followed by the prompt.
+Every AI query, with the files it went into, is logged in AI_LOG.md.
 
-AI-assisted code:
-| File / function | Tool | Prompt (AI_LOG.md entry) | Modified by us? |
-|-----------------|------|--------------------------|-----------------|
-| README.md, ABOUT.TXT, AI_LOG.md skeletons | Cursor agent | Entry 1-2 | <yes/no> |
-| <file> | <tool> | <entry> | <yes/no> |
+AI-assisted code (see AI_LOG.md for the prompts):
+| Area | Tool | AI_LOG.md entries |
+|------|------|-------------------|
+| Project plan and README/ABOUT/AI_LOG templates | Cursor agent | 1-3 |
+| main.cpp rewrite for the new game | Cursor agent | 4 |
+| Map loader for the new sprites and map format | Claude Code | 5 (Brian) |
+| Flocking system | Claude Code | 6-7 (Brian) |
+| End-screen time and score | Claude Code | 8 (Brian) |
+| Shooting: ShooterComponent, aiming, ShootSystem, projectile collision | Claude | 9-11, 24-25, 27 (Damon) |
+| Enemies, health, contact damage, knockback | Claude | 12-14, 26 (Damon) |
+| Menu, pause, game over, win scenes; win at the goal | Claude | 15-16, 28 (Damon) |
+| Animation, projectile art and hitboxes | Claude | 17-18, 22 (Damon) |
+| Particles and the charge aura shader | Claude | 19-21 (Damon) |
+| Level expansion (map data) | Claude subagent | 23 (Damon) |
 
 Other external sources (Stack Overflow, tutorials, documentation snippets):
 | File / function | Source (URL) | What was used |
@@ -64,6 +121,13 @@ Other external sources (Stack Overflow, tutorials, documentation snippets):
 
 4. Reflection on AI-generated code
 ----------------------------------
-<For each significant piece of AI-generated code: was it correct? What bugs or
-style problems did it have? How much did we need to change? Would we use AI
-for this again? Both team members confirm they understand all submitted code.>
+Damon:
+I found AI very helpful for doing some of the tedious parts of this assignment such as writing
+skeleton code for the new systems as well as fixing small bugs, and making quick changes to the
+sprite sizes. I still feel like this project was very hands-on for me since I wrote most of the new
+system mechanics by hand and did not use ai to do any singular big chunk of the project; and I made
+sure it kept my style so that I could easily understand the code. It was also very useful for
+answering questions about the game logic and why things worked.
+
+Brian:
+<Brian's reflection>

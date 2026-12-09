@@ -293,7 +293,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath, const st
     return info;
 }
 
-// Written with help of Claude; prompts in README "AI Usage".
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * Register frames laid out side by side in a sprite strip so they get consecutive SpriteIDs, as
  * the sprite system's animation expects. Each frame is the same size as the first, one frame width
@@ -334,7 +334,7 @@ std::shared_ptr<Scene> MakePauseScene(View& engine);
 std::shared_ptr<Scene> MakeGameOverScene(View& engine);
 std::shared_ptr<Scene> MakeWinScene(View& engine, const ECSEngine::tRunStats& stats);
 
-// Written with help of Claude; prompts in README "AI Usage".
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * Add a line of screen-space text to a scene.
  */
@@ -627,14 +627,14 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
                                 {{460.8f, 0.f}, 102.4f, 768.f},
                                 0.05f});
 
-    // Written with help of Claude; prompts in README "AI Usage".
+    // Written with help of Claude; prompts in AI_LOG.md.
     // Particles: one emitter that any system can queue bursts on, and a small blue spark sprite
     auto emitterId = em.CreateEntity("particleEmitter");
     em.AddComponent(emitterId, ECSEngine::ParticleEmitterComponent{});
     auto particleSprite =
         spriteM.RegisterTexture(gResourcePath + "wizard/charge_2.png", {{36, 58}, 9, 9});
 
-    // Written with help of Claude; prompts in README "AI Usage".
+    // Written with help of Claude; prompts in AI_LOG.md.
     // Charge aura around the player, drawn by the aura shader. Its sprite is only there to give
     // the quad a spot in the sprite sheet; the shader draws the glow itself.
     gameScene->GetShaderManager().RegisterShader(gResourcePath + "shaders/aura.frag", "aura");

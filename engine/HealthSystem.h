@@ -13,7 +13,7 @@ const std::string kDamagedShader = "damaged";
 // Frames the sprite spends on (and then off) the damage shader while flashing
 const int kFlashPeriod = 3;
 
-// Written with help of Claude; prompts in README "AI Usage".
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * Counts down invulnerability frames on every entity with health, flashes hurt sprites with the
  * damage shader, and updates the player's hearts.
