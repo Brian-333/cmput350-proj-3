@@ -44,7 +44,6 @@ public:
     /**
      * Draw each sprite at its entity's location, converting world-space sprites to the window.
      * Note: ECSEngine::Run owns clear() and display(), so DebugDraw can draw after this system.
-     * TODO: batch into an sf::VertexArray per layer and shader using SpriteManager::GetTexture(),
      * apply parallax per layer, and advance animations.
      * @param engine The engine view used to access the sprite manager.
      * @param scene The scene view used to access the entity, window, and shader managers.
@@ -116,7 +115,7 @@ public:
         if (drawables.empty()) return kContinue;
 
         // Sort drawables by layer and shader to optimize drawing.
-        std::sort(drawables.begin(), drawables.end(),
+        std::stable_sort(drawables.begin(), drawables.end(),
           [](const Drawable& a, const Drawable& b) {
               if (a.layer != b.layer) return a.layer < b.layer;  // low first
               return a.shader < b.shader;  // keep same-shader items contiguous

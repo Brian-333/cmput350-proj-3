@@ -69,26 +69,26 @@ Assets are copied into the build directory at configure time, so re-run `cmake` 
 ## Requirements Checklist
 
 ### Engine
-- [ ] `Scene.h`: `SceneView` / `ECSScene`, each scene with its own Entity, System, Shader, and Window managers
-- [ ] `ECSEngine` reduced to a scene stack (`GetScene`, `MakeScene`, `AddScene`, `PopScene`), returns when all scenes are done, calls `display()`
-- [ ] Systems can push/pop scenes through a clear API
-- [ ] Every system uses `Run(EngineView*, SceneView*)`
-- [ ] `ShaderManager` (`RegisterShader`, `GetShader`)
-- [ ] `SpriteManager` packs all sprites into one sprite sheet; `GetTexture()`
-- [ ] `SpriteComponent` stores layer, shader, and animation data
-- [ ] `SpriteSystem` draws with an `sf::VertexArray`, supports parallax, shaders, and animation
+- [x] `Scene.h`: `SceneView` / `ECSScene`, each scene with its own Entity, System, Shader, and Window managers
+- [x] `ECSEngine` reduced to a scene stack (`GetScene`, `MakeScene`, `AddScene`, `PopScene`), returns when all scenes are done, calls `display()`
+- [x] Systems can push/pop scenes through a clear API (`MenuSystem` / `GameStateSystem` callbacks call `AddScene` / `PopScene` on `EngineView`)
+- [x] Every system uses `Run(EngineView*, SceneView*)`
+- [x] `ShaderManager` (`RegisterShader`, `GetShader`)
+- [x] `SpriteManager` packs all sprites into one sprite sheet; `GetTexture()`
+- [x] `SpriteComponent` stores layer, shader, and animation data
+- [x] `SpriteSystem` draws with an `sf::VertexArray`, supports parallax, shaders, and animation
 - [ ] Particles
 - [ ] Project 2 feedback fixed
 
 ### Game
-- [ ] 3+ scenes: main menu, gameplay, pause
-- [ ] 2+ shaders applied to a subset of objects
-- [ ] 3+ parallax layers
-- [ ] Animated sprites
+- [x] 3+ scenes: main menu, gameplay, pause (plus game over and win)
+- [ ] 2+ shaders applied to a subset of objects (1 of 2: `damaged.frag` flashes hurt player/enemies)
+- [x] 3+ parallax layers (far background layer 32, near background layer 96, terrain layer 128)
+- [ ] Animated sprites (`SpriteSystem` supports it, but no entity sets `frameCount` yet)
 - [ ] 5+ minutes of gameplay with a clear start, goal, and end
 
 ### Submission
-- [ ] Zero warnings; builds and runs on a lab machine
+- [ ] Zero warnings; builds and runs on a lab machine (zero warnings on macOS; not yet tested on a lab machine)
 - [ ] All APIs documented, including resource lifetimes (how long returned references/pointers stay valid)
 - [ ] ABOUT.TXT: notes, what each member did, AI disclosure and reflection, other sources
 - [ ] AI-generated code marked in comments with the prompt used
