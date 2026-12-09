@@ -22,16 +22,17 @@ public:
     Rect bounds;
     bool worldSpace;  // If false, this sprite is drawn in screen space instead of world space
 
-    // Draw order and parallax: higher layers draw on top. Layer 0 moves with the world.
+    // Draw order and parallax: higher layers draw on top. Layer 128 moves with the world; lower
+    // layers scroll slower (backgrounds).
     int layer = 128;
     // Name of the shader in the scene's ShaderManager. Empty to draw without a shader.
     std::string shader = "";
 
     SpriteID firstFrame = 0;
-    int frameCount = 1;      // 1 for a still sprite
-    int frameDuration = 1;   // In engine frames
-    int frameTimer = 0;      // Engine frames since the last frame change
-    bool loop = true;        // If false, stops on the last frame
+    int frameCount = 1;     // 1 for a still sprite
+    int frameDuration = 1;  // In engine frames
+    int frameTimer = 0;     // Engine frames since the last frame change
+    bool loop = true;       // If false, stops on the last frame
 
     // Mirror the sprite horizontally. The sprite system sets it from the entity's
     // MovementComponent (moving left flips, moving right unflips, standing still keeps the last

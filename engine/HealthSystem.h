@@ -13,6 +13,7 @@ const std::string kDamagedShader = "damaged";
 // Frames the sprite spends on (and then off) the damage shader while flashing
 const int kFlashPeriod = 3;
 
+// Written with help of Claude; prompts in README "AI Usage".
 /**
  * Counts down invulnerability frames on every entity with health, flashes hurt sprites with the
  * damage shader, and updates the player's hearts.
@@ -62,7 +63,8 @@ public:
             if (em.template HasComponent<SpriteComponent>(healthId)) {
                 auto& sprite = em.template GetComponent<SpriteComponent>(healthId);
                 if (sprite.shader.empty() || sprite.shader == kDamagedShader) {
-                    bool flashOn = health.hurtFrames > 0 && (health.hurtFrames / kFlashPeriod) % 2 == 0;
+                    bool flashOn =
+                        health.hurtFrames > 0 && (health.hurtFrames / kFlashPeriod) % 2 == 0;
                     sprite.shader = flashOn ? kDamagedShader : "";
                 }
             }
@@ -70,7 +72,7 @@ public:
             if (!em.template HasComponent<InputComponent>(healthId)) {
                 continue;
             }
-            
+
             // Setting heart displays
 
             for (size_t j = 0; j < static_cast<size_t>(health.maxHp); ++j) {

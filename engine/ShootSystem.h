@@ -15,6 +15,7 @@ namespace ECSEngine {
 
 const int kProjectileFrameDuration = 4;  // engine frames per projectile animation frame
 
+// Written with help of Claude; prompts in README "AI Usage".
 /**
  * Spawns a projectile for every shooter that requested a shot this frame
  */

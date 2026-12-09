@@ -27,6 +27,7 @@ set(ECS_ENGINE_FILES
     Entity.h
     MathUtil.h
     Keyboard.h
+    Pack.h
 )
 
 set(ECS_COMPONENT_FILES
@@ -46,6 +47,7 @@ set(ECS_COMPONENT_FILES
     AnimationSetComponent.h
     ParticleComponent.h
     AuraComponent.h
+    FlockComponent.h
 )
 
 set(ECS_SYSTEM_FILES
@@ -68,6 +70,8 @@ set(ECS_SYSTEM_FILES
     AnimationStateSystem.h
     ParticleSystem.h
     AuraSystem.h
+    BreakableSystem.h
+    FlockSystem.h
 )
 
 set(ECS_MANAGER_FILES

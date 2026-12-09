@@ -13,8 +13,10 @@
 namespace ECSEngine {
 
 const float kAuraTimeStep = 1.f / 60.f;  // Seconds per frame, for the shader's pulse
-const int kAuraDelayFrames = 10;  // Charge frames before the aura starts, so quick taps show nothing
+const int kAuraDelayFrames =
+    10;  // Charge frames before the aura starts, so quick taps show nothing
 
+// Written with help of Claude; prompts in README "AI Usage".
 /**
  * Keeps each aura centered on its owner and sets the aura shader's charge from the owner's
  * ShooterComponent. The aura is hidden (size 0) when not charging or when shaders are unavailable.
@@ -79,8 +81,10 @@ public:
 
             // center the aura on the owner's body
             const Rect& box = ownerCollision.collisionBox;
-            auraLocation.loc.x = ownerLocation.loc.x + box.topLeft.x + box.width / 2 - aura.width / 2;
-            auraLocation.loc.y = ownerLocation.loc.y + box.topLeft.y + box.height / 2 - aura.height / 2;
+            auraLocation.loc.x =
+                ownerLocation.loc.x + box.topLeft.x + box.width / 2 - aura.width / 2;
+            auraLocation.loc.y =
+                ownerLocation.loc.y + box.topLeft.y + box.height / 2 - aura.height / 2;
             auraSprite.bounds = {{0, 0}, aura.width, aura.height};
 
             // the shader needs to know where the aura's frame is in the sprite sheet
@@ -91,10 +95,12 @@ public:
 
             shader->setUniform("charge", charge);
             shader->setUniform("time", mTime);
-            shader->setUniform("rectMin", sf::Vector2f(static_cast<float>(frame.position.x) / sheet.x,
-                                                       static_cast<float>(frame.position.y) / sheet.y));
-            shader->setUniform("rectSize", sf::Vector2f(static_cast<float>(frame.size.x) / sheet.x,
-                                                        static_cast<float>(frame.size.y) / sheet.y));
+            shader->setUniform("rectMin",
+                               sf::Vector2f(static_cast<float>(frame.position.x) / sheet.x,
+                                            static_cast<float>(frame.position.y) / sheet.y));
+            shader->setUniform("rectSize",
+                               sf::Vector2f(static_cast<float>(frame.size.x) / sheet.x,
+                                            static_cast<float>(frame.size.y) / sheet.y));
         }
 
         return kContinue;

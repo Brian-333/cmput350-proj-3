@@ -9,6 +9,7 @@
 
 namespace ECSEngine {
 
+// Written with help of Claude; prompts in README "AI Usage".
 /**
  * Runs an action when one of its keys is pressed. Used by the menu, pause, game over, and win
  * scenes.

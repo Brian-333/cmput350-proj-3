@@ -39,8 +39,8 @@
 #include "ProjectileSystem.h"
 #include "ScoreComponent.h"
 #include "ScoreSystem.h"
-#include "ShooterComponent.h"
 #include "ShootSystem.h"
+#include "ShooterComponent.h"
 #include "SpawnComponent.h"
 #include "SpawnSystem.h"
 #include "SpriteComponent.h"
@@ -54,10 +54,10 @@ std::string gResourcePath = "../assets/";
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
-        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, \
-        ECSEngine::ShooterComponent, ECSEngine::HealthComponent, ECSEngine::EnemyComponent, \
-        ECSEngine::ProjectileComponent, ECSEngine::TextComponent, ECSEngine::HeartComponent, \
-        ECSEngine::AnimationSetComponent, ECSEngine::ParticleComponent, \
+        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,        \
+        ECSEngine::ShooterComponent, ECSEngine::HealthComponent, ECSEngine::EnemyComponent,    \
+        ECSEngine::ProjectileComponent, ECSEngine::TextComponent, ECSEngine::HeartComponent,   \
+        ECSEngine::AnimationSetComponent, ECSEngine::ParticleComponent,                        \
         ECSEngine::ParticleEmitterComponent, ECSEngine::AuraComponent, ECSEngine::FlockComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
@@ -74,9 +74,10 @@ using MenuActions = ECSEngine::MenuSystem<COMPONENTS>::tMenuActions;
  */
 struct MapLayout {
     // World position of the top-left cell. For parallax layers (layer != 128) this is where the
-    // layer sits when the camera's left edge is at world x = 0; it then scrolls at its layer's rate.
+    // layer sits when the camera's left edge is at world x = 0; it then scrolls at its layer's
+    // rate.
     ECSEngine::Point2D origin{0, 0};
-    float tileWidth = 64.f;           // World size of one grid cell
+    float tileWidth = 64.f;  // World size of one grid cell
     float tileHeight = 64.f;
     // Source image pixels that span one cell's width. Every image in the map is scaled by
     // tileWidth / pixelsPerTile, so images larger than a tile (flags, guillotines) keep their size
@@ -113,9 +114,9 @@ struct MapTile {
 /**
  * Load a map file into a scene. The file starts with a legend:
  *
- *     SYMBOL  IMAGE                COLLISION DAMAGE BREAKABLE COLLECTABLE BOX_X BOX_Y BOX_W BOX_H DESCRIPTION
- *     T       tiles/ground_02.png  1         0      0         0           0     0     128   128   TOP_GROUND
- *     S                            0         0      0         0                                 SPAWN_POINT
+ *     SYMBOL  IMAGE                COLLISION DAMAGE BREAKABLE COLLECTABLE BOX_X BOX_Y BOX_W BOX_H
+ * DESCRIPTION T       tiles/ground_02.png  1         0      0         0           0     0     128
+ * 128   TOP_GROUND S                            0         0      0         0 SPAWN_POINT
  *
  * The IMAGE column may be empty (invisible walls, spawn points). The BOX columns are a rectangle in
  * source image pixels, relative to the image's top-left. Only that part of the image is packed
@@ -128,8 +129,9 @@ struct MapTile {
  * Each image (or its box) is packed into the engine's sprite sheet and drawn at its own aspect
  * ratio, scaled by layout.tileWidth / layout.pixelsPerTile. The full image is centered
  * horizontally in its cell; a box keeps its horizontal place within the image but rests on the
- * bottom of the cell, so trimmed margins under an object do not leave it floating. Solid and damaging tiles collide with their box, collectables become pick-ups (HEAL ones restore 1 hp instead of adding score), and the GOAL
- * symbol becomes the exit.
+ * bottom of the cell, so trimmed margins under an object do not leave it floating. Solid and
+ * damaging tiles collide with their box, collectables become pick-ups (HEAL ones restore 1 hp
+ * instead of adding score), and the GOAL symbol becomes the exit.
  *
  * @param engine The engine, used for its sprite manager.
  * @param scene The scene to add the tile entities to.
@@ -138,8 +140,8 @@ struct MapTile {
  * @param layout Where the grid goes in the world and how big its cells are.
  * @return The spawn points the map marks and its world size.
  */
-MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
-                const std::string& imageDir, const MapLayout& layout = {}) {
+MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath, const std::string& imageDir,
+                const MapLayout& layout = {}) {
     auto& em = scene.GetEntityManager();
     auto& sm = engine.GetSpriteManager();
     MapInfo info;
@@ -259,8 +261,8 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
             ECSEngine::EntityID id = em.CreateEntity("tile");
             em.AddComponent(id, ECSEngine::LocationComponent{pos});
             if (tile.hasSprite) {
-                em.AddComponent(id, ECSEngine::SpriteComponent{tile.sprite, tile.bounds, true,
-                                                               layout.layer});
+                em.AddComponent(
+                    id, ECSEngine::SpriteComponent{tile.sprite, tile.bounds, true, layout.layer});
             }
 
             if (tile.collision || tile.damage || tile.collectable || isExit || isCheckpoint) {
@@ -291,6 +293,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
     return info;
 }
 
+// Written with help of Claude; prompts in README "AI Usage".
 /**
  * Register frames laid out side by side in a sprite strip so they get consecutive SpriteIDs, as
  * the sprite system's animation expects. Each frame is the same size as the first, one frame width
@@ -331,6 +334,7 @@ std::shared_ptr<Scene> MakePauseScene(View& engine);
 std::shared_ptr<Scene> MakeGameOverScene(View& engine);
 std::shared_ptr<Scene> MakeWinScene(View& engine, const ECSEngine::tRunStats& stats);
 
+// Written with help of Claude; prompts in README "AI Usage".
 /**
  * Add a line of screen-space text to a scene.
  */
@@ -363,7 +367,8 @@ std::shared_ptr<Scene> MakeTextScene(View& engine,
     }
 
     sm.AddSystem(std::make_unique<ECSEngine::MenuSystem<COMPONENTS>>(actions));
-    sm.AddSystem(std::make_unique<ECSEngine::TextSystem<COMPONENTS>>(gResourcePath + "DejaVuSans.ttf"));
+    sm.AddSystem(
+        std::make_unique<ECSEngine::TextSystem<COMPONENTS>>(gResourcePath + "DejaVuSans.ttf"));
     return scene;
 }
 
@@ -379,8 +384,8 @@ void AddMenuSprite(Scene& scene, ECSEngine::Animation animation, ECSEngine::Rect
     auto& em = scene.GetEntityManager();
     auto id = em.CreateEntity("menuSprite");
     em.AddComponent(id, ECSEngine::LocationComponent{bounds.topLeft});
-    ECSEngine::SpriteComponent sprite{animation.first, {{0, 0}, bounds.width, bounds.height},
-                                      false};
+    ECSEngine::SpriteComponent sprite{
+        animation.first, {{0, 0}, bounds.width, bounds.height}, false};
     sprite.firstFrame = animation.first;
     sprite.frameCount = animation.count;
     sprite.frameDuration = 6;
@@ -400,17 +405,15 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
     auto skeletonIdle = RegisterStrip(spriteM, gResourcePath + "skeleton/warrior/idle.png", 7);
     constexpr float kMenuSpriteSize = 240.f;
     AddMenuSprite(*scene, wizardIdle, {{30.f, 210.f}, kMenuSpriteSize, kMenuSpriteSize}, false);
-    AddMenuSprite(*scene, skeletonIdle, {{1024.f - 30.f - kMenuSpriteSize, 210.f},
-                                         kMenuSpriteSize, kMenuSpriteSize},
+    AddMenuSprite(*scene, skeletonIdle,
+                  {{1024.f - 30.f - kMenuSpriteSize, 210.f}, kMenuSpriteSize, kMenuSpriteSize},
                   true);
     scene->GetSystemManager().AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
 
     // Basic controls, below the characters
     const std::vector<std::string> controls = {
-        "A / D: move",
-        "W / Space: jump",
-        "Left Shift: dash",
-        "Arrow keys: aim and cast (two keys for diagonals)",
+        "A / D: move",      "W / Space: jump",
+        "Left Shift: dash", "Arrow keys: aim and cast (two keys for diagonals)",
         "Esc: pause",
     };
     float y = 480.f;
@@ -424,19 +427,20 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
 }
 
 std::shared_ptr<Scene> MakePauseScene(View& engine) {
-    auto scene = MakeTextScene(engine, {{"Paused", 64}, {"Esc: resume    Q: main menu", 28}},
-                               {{ECSEngine::Key::Escape, [](View* e) { e->PopScene(); }},
-                                {ECSEngine::Key::Q, [](View* e) {
-                                     e->PopScene();
-                                     e->PopScene();
-                                 }}});
+    auto scene = MakeTextScene(
+        engine, {{"Paused", 64}, {"Esc: resume    Q: main menu", 28}},
+        {{ECSEngine::Key::Escape, [](View* e) { e->PopScene(); }}, {ECSEngine::Key::Q, [](View* e) {
+                                                                        e->PopScene();
+                                                                        e->PopScene();
+                                                                    }}});
     scene->SetMode(ECSEngine::kSceneOverlayPause);
     return scene;
 }
 
 std::shared_ptr<Scene> MakeGameOverScene(View& engine) {
     return MakeTextScene(engine, {{"Game Over", 64}, {"Enter: retry    Esc: main menu", 28}},
-                         {{ECSEngine::Key::Enter, [](View* e) {
+                         {{ECSEngine::Key::Enter,
+                           [](View* e) {
                                e->PopScene();
                                e->PopScene();
                                e->AddScene(MakeGameScene(*e));
@@ -471,9 +475,9 @@ std::shared_ptr<Scene> MakeWinScene(View& engine, const ECSEngine::tRunStats& st
                           {"Score: " + std::to_string(stats.score), 32},
                           {"Enter: main menu", 28}},
                          {{ECSEngine::Key::Enter, [](View* e) {
-                             e->PopScene();
-                             e->PopScene();
-                         }}});
+                               e->PopScene();
+                               e->PopScene();
+                           }}});
 }
 
 std::shared_ptr<Scene> MakeGameScene(View& engine) {
@@ -524,7 +528,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     playerC.previousCollisionBox.topLeft += playerSpawn;
     em.AddComponent(playerId, playerC);
 
-    ECSEngine::SpriteComponent playerSprite{wizardIdle.first, {{0, 0}, kPlayerSize, kPlayerSize}, true};
+    ECSEngine::SpriteComponent playerSprite{
+        wizardIdle.first, {{0, 0}, kPlayerSize, kPlayerSize}, true};
     playerSprite.firstFrame = wizardIdle.first;
     playerSprite.frameCount = wizardIdle.count;
     playerSprite.frameDuration = kAnimationFrameDuration;
@@ -554,9 +559,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         enemyC.previousCollisionBox.topLeft += enemySpawn;
         em.AddComponent(enemyId, enemyC);
 
-        ECSEngine::SpriteComponent enemySprite{skeletonWalk.first,
-                                               {{0, 0}, kEnemySize, kEnemySize},
-                                               true};
+        ECSEngine::SpriteComponent enemySprite{
+            skeletonWalk.first, {{0, 0}, kEnemySize, kEnemySize}, true};
         enemySprite.firstFrame = skeletonWalk.first;
         enemySprite.frameCount = skeletonWalk.count;
         enemySprite.frameDuration = kAnimationFrameDuration;
@@ -582,8 +586,10 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     for (int i = 0; i < playerMaxHealth; ++i) {
         auto heartId = em.CreateEntity("heart" + std::to_string(i));
         em.AddComponent(heartId, ECSEngine::HeartComponent{heartId, i});
-        em.AddComponent(heartId, ECSEngine::SpriteComponent{heartSprite, {{0, 0}, 48, 48}, false, 200});
-        em.AddComponent(heartId, ECSEngine::LocationComponent{{20.f + static_cast<float>(i) * 50.f, 20.f}});
+        em.AddComponent(heartId,
+                        ECSEngine::SpriteComponent{heartSprite, {{0, 0}, 48, 48}, false, 200});
+        em.AddComponent(heartId,
+                        ECSEngine::LocationComponent{{20.f + static_cast<float>(i) * 50.f, 20.f}});
     }
 
     // Projectile animations: the flight frames of the wizard's charge effects, cropped to 64x32
@@ -614,19 +620,21 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     // Setup Camera
     auto camera = em.CreateEntity("camera");
     em.AddComponent(camera, ECSEngine::CameraFollower{playerId});
-    // TODO: change the exclusion zones to not be hardcoded
-    em.AddComponent(camera, ECSEngine::CameraComponent{{playerSpawn.x, terrain.height > 0 ? terrain.height / 2 : 448.f},
-                                                       1.f,
-                                                       {{358.4f, 0.f}, 307.2f, 768.f},
-                                                       {{460.8f, 0.f}, 102.4f, 768.f},
-                                                       0.05f});
+    em.AddComponent(camera, ECSEngine::CameraComponent{
+                                {playerSpawn.x, terrain.height > 0 ? terrain.height / 2 : 448.f},
+                                1.f,
+                                {{358.4f, 0.f}, 307.2f, 768.f},
+                                {{460.8f, 0.f}, 102.4f, 768.f},
+                                0.05f});
 
+    // Written with help of Claude; prompts in README "AI Usage".
     // Particles: one emitter that any system can queue bursts on, and a small blue spark sprite
     auto emitterId = em.CreateEntity("particleEmitter");
     em.AddComponent(emitterId, ECSEngine::ParticleEmitterComponent{});
     auto particleSprite =
         spriteM.RegisterTexture(gResourcePath + "wizard/charge_2.png", {{36, 58}, 9, 9});
 
+    // Written with help of Claude; prompts in README "AI Usage".
     // Charge aura around the player, drawn by the aura shader. Its sprite is only there to give
     // the quad a spot in the sprite sheet; the shader draws the glow itself.
     gameScene->GetShaderManager().RegisterShader(gResourcePath + "shaders/aura.frag", "aura");
@@ -649,7 +657,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     // Add all systems
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::ShootSystem<COMPONENTS>>(boltAnimation, heavyAnimation));
+    sm.AddSystem(
+        std::make_unique<ECSEngine::ShootSystem<COMPONENTS>>(boltAnimation, heavyAnimation));
     sm.AddSystem(std::make_unique<ECSEngine::ProjectileSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::EnemyAISystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::FlockSystem<COMPONENTS>>());
@@ -664,9 +673,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::GameStateSystem<COMPONENTS>>(
         [](View* e) { e->AddScene(MakePauseScene(*e)); },
         [](View* e, const ECSEngine::tRunStats&) { e->AddScene(MakeGameOverScene(*e)); },
-        [](View* e, const ECSEngine::tRunStats& stats) {
-            e->AddScene(MakeWinScene(*e, stats));
-        }));
+        [](View* e, const ECSEngine::tRunStats& stats) { e->AddScene(MakeWinScene(*e, stats)); }));
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
@@ -674,7 +681,6 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
 
     return gameScene;
 }
-
 
 int main(int argc, char* argv[]) {
     if (argc >= 3 && argv[1] == std::string("-path")) {

@@ -4,6 +4,7 @@
 
 namespace ECSEngine {
 
+// Written with help of Claude; prompts in README "AI Usage".
 /**
  * A glowing aura drawn around another entity while it charges a heavy shot.
  */

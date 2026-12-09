@@ -18,6 +18,7 @@ const int kParticleMinLifetime = 20;
 const int kParticleMaxLifetime = 40;
 const int kParticleLayer = 150;  // Drawn above the gameplay layer
 
+// Written with help of Claude; prompts in README "AI Usage".
 /**
  * Spawns requested particle bursts, then moves, shrinks, and removes particles.
  */
@@ -82,7 +83,8 @@ public:
             auto& sprite = em.template GetComponent<SpriteComponent>(particleId);
 
             // v += g * dt, then p += v * dt, each as one fused multiply-add
-            particle.velocity.y = std::fma(kParticleGravity, kParticleTimeStep, particle.velocity.y);
+            particle.velocity.y =
+                std::fma(kParticleGravity, kParticleTimeStep, particle.velocity.y);
             location.loc.x = std::fma(particle.velocity.x, kParticleTimeStep, location.loc.x);
             location.loc.y = std::fma(particle.velocity.y, kParticleTimeStep, location.loc.y);
 
@@ -93,8 +95,8 @@ public:
             }
 
             // shrink toward the particle's center as it ages
-            float life = static_cast<float>(particle.lifetime) /
-                         static_cast<float>(particle.maxLifetime);
+            float life =
+                static_cast<float>(particle.lifetime) / static_cast<float>(particle.maxLifetime);
             float size = particle.startSize * life;
             float offset = (particle.startSize - size) / 2;
             sprite.bounds = {{offset, offset}, size, size};
@@ -124,7 +126,8 @@ private:
             float speed = speedDist(mRng);
             int lifetime = lifetimeDist(mRng);
 
-            Point2D spawn(burst.position.x - kParticleSize / 2, burst.position.y - kParticleSize / 2);
+            Point2D spawn(burst.position.x - kParticleSize / 2,
+                          burst.position.y - kParticleSize / 2);
             auto particleId = em.CreateEntity("particle");
             em.AddComponent(particleId, LocationComponent{spawn});
 
@@ -132,10 +135,10 @@ private:
             sprite.layer = kParticleLayer;
             em.AddComponent(particleId, sprite);
 
-            em.AddComponent(particleId,
-                            ParticleComponent{particleId,
-                                              Point2D(std::cos(angle) * speed, std::sin(angle) * speed),
-                                              lifetime, lifetime, kParticleSize});
+            em.AddComponent(particleId, ParticleComponent{particleId,
+                                                          Point2D(std::cos(angle) * speed,
+                                                                  std::sin(angle) * speed),
+                                                          lifetime, lifetime, kParticleSize});
         }
     }
 
