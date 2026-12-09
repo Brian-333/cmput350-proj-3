@@ -103,7 +103,8 @@ struct MapTile {
  * Each image is packed whole into the engine's sprite sheet and drawn at its own aspect ratio,
  * scaled by layout.tileWidth / layout.pixelsPerTile, centered horizontally and resting on the
  * bottom of its cell. Solid and damaging tiles collide with their sprite bounds (or the whole
- * cell if they have no image), collectables become pick-ups, and the GOAL symbol becomes the exit.
+ * cell if they have no image), collectables become pick-ups (HEAL ones restore 1 hp instead of adding score), and the GOAL
+ * symbol becomes the exit.
  *
  * @param engine The engine, used for its sprite manager.
  * @param scene The scene to add the tile entities to.
@@ -213,6 +214,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
                 c.doesDamage = tile.damage;
                 c.exit = isExit;
                 c.collectable = tile.collectable;
+                c.heals = tile.collectable && tile.description == "HEAL";
                 // Collectables are dynamic so the collision system checks them against the
                 // player, but they have no velocity or gravity so they stay put.
                 c.staticEntity = !tile.collectable && !isExit;

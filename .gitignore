@@ -16,6 +16,8 @@
 *.map
 *.exp
 
+!/assets/maps/level_*/*.map
+
 # Precompiled Headers
 
 # Libraries

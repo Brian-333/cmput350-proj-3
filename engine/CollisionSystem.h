@@ -346,6 +346,36 @@ public:
                     continue;
                 }
 
+                // check heal pick-up: the player gains 1 hp, up to their max. At full health the
+                // pick-up is left in place so it can be used later.
+                bool firstHeals = em.template HasComponent<HealthComponent>(id) &&
+                                  em.template HasComponent<InputComponent>(id) &&
+                                  collisionOtherC.collectable == 1 && collisionOtherC.heals == 1;
+                bool otherHeals = em.template HasComponent<HealthComponent>(otherId) &&
+                                  em.template HasComponent<InputComponent>(otherId) &&
+                                  collisionC.collectable == 1 && collisionC.heals == 1;
+                if (firstHeals || otherHeals) {
+                    EntityID healerId = firstHeals ? otherId : id;
+                    auto& health =
+                        em.template GetComponent<HealthComponent>(firstHeals ? id : otherId);
+                    if (health.hp >= health.maxHp) {
+                        continue;
+                    }
+                    health.hp++;
+                    engine->GetSoundManager().GetSound("starCollect").play();
+                    em.RemoveEntity(healerId);
+
+                    if (healerId == id) {
+                        break;  // our own entity was removed, so its components can't be used
+                                // anymore
+                    }
+                    continue;
+                }
+                // heal pick-ups never add score
+                if (collisionC.heals == 1 || collisionOtherC.heals == 1) {
+                    continue;
+                }
+
                 // check collect: one entity keeps score and the other is a star
                 bool firstCollects = em.template HasComponent<ScoreComponent>(id) &&
                                      collisionOtherC.collectable == 1;

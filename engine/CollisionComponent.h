@@ -22,6 +22,7 @@ struct CollisionComponent {
     uint8_t collectable : 1;    // Can be collected by an entity with a ScoreComponent
     uint8_t exit : 1;           // Reaching it wins the level (not solid)
     uint8_t projectile : 1;     // Removed on hitting anything solid; passes through the player
+    uint8_t heals : 1;          // Collectable restores 1 hp instead of adding score
     Rect collisionBox;          // The bounding box for collision detection
     Rect previousCollisionBox;  // The previous bounding box for collision detection
 };
