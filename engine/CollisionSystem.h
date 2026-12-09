@@ -123,11 +123,13 @@ public:
                 }
 
                 // check spike
-                if (tile.doesDamage == 1 && em.template HasComponent<RespawnComponent>(id)) {
+                if (tile.doesDamage == 1 && em.template HasComponent<RespawnComponent>(id) && em.template HasComponent<HealthComponent>(id)) {
                     auto& respawn = em.template GetComponent<RespawnComponent>(id);
+                    auto& health = em.template GetComponent<HealthComponent>(id);
 
                     locationC.loc = respawn.loc;
                     movement.velocity = {0, 0};
+                    health.hp--;
                     break;
                 }
 
