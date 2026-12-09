@@ -3,13 +3,19 @@
 #include "ECSEngine.h"
 #include "HealthComponent.h"
 #include "ScoreComponent.h"
+#include "SpriteComponent.h"
 
 namespace ECSEngine {
 
 const float kHeartSize = 48.f;
+// Name of the damage flash shader in the scene's ShaderManager
+const std::string kDamagedShader = "damaged";
+// Frames the sprite spends on (and then off) the damage shader while flashing
+const int kFlashPeriod = 4;
 
 /**
- * Counts down invulnerability frames on every entity with health.
+ * Counts down invulnerability frames on every entity with health, flashes hurt sprites with the
+ * damage shader, and updates the player's hearts.
  */
 template <typename... Components>
 class HealthSystem : public System<Components...> {
@@ -46,6 +52,19 @@ public:
             }
             if (health.knockbackFrames > 0) {
                 health.knockbackFrames--;
+            }
+            if (health.hurtFrames > 0) {
+                health.hurtFrames--;
+            }
+
+            // Damage flash: toggle the damage shader every kFlashPeriod frames while hurt. Only
+            // touch sprites that have no shader or the damage shader, so other shaders are kept.
+            if (em.template HasComponent<SpriteComponent>(healthId)) {
+                auto& sprite = em.template GetComponent<SpriteComponent>(healthId);
+                if (sprite.shader.empty() || sprite.shader == kDamagedShader) {
+                    bool flashOn = health.hurtFrames > 0 && (health.hurtFrames / kFlashPeriod) % 2 == 0;
+                    sprite.shader = flashOn ? kDamagedShader : "";
+                }
             }
 
             if (!em.template HasComponent<InputComponent>(healthId)) {

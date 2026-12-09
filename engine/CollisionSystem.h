@@ -18,6 +18,7 @@ const float kStarBounce = 0.7f;
 const float kShakeScale = 0.15f;
 const int kShakeFrames = 6;
 const int kPlayerInvulnFrames = 60;
+const int kEnemyHurtFrames = 20;  // How long an enemy flashes after a projectile hits it
 const float kPlayerKnockbackX = 8.f;
 const float kPlayerKnockbackY = 8.f;
 const int kPlayerKnockbackFrames = 10;
@@ -301,6 +302,7 @@ public:
                     if (playerHealth.invulnFrames == 0) {
                         playerHealth.hp -= enemy.contactDamage;
                         playerHealth.invulnFrames = kPlayerInvulnFrames;
+                        playerHealth.hurtFrames = kPlayerInvulnFrames;
                         playerHealth.knockbackFrames = kPlayerKnockbackFrames;
 
                         float dx = playerLocation.loc.x - enemyLocation.loc.x;
@@ -330,6 +332,7 @@ public:
                         auto& enemyHealth = em.template GetComponent<HealthComponent>(hitId);
                         auto& projectile = em.template GetComponent<ProjectileComponent>(bulletId);
                         enemyHealth.hp -= projectile.damage;
+                        enemyHealth.hurtFrames = kEnemyHurtFrames;
                         enemyDied = enemyHealth.hp <= 0;
                     }
 

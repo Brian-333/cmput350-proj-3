@@ -315,6 +315,13 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     auto& em = gameScene->GetEntityManager();
     auto& spriteM = engine.GetSpriteManager();
     auto& sm = gameScene->GetSystemManager();
+
+    // Damage flash shader, used by the health system on hurt sprites
+    auto& shaderM = gameScene->GetShaderManager();
+    shaderM.RegisterShader(gResourcePath + "shaders/damaged.frag", "damaged");
+    if (sf::Shader* damaged = shaderM.GetShader("damaged")) {
+        damaged->setUniform("texture", sf::Shader::CurrentTexture);
+    }
     auto starSpriteId = spriteM.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png",
                                                 {{640, 320}, 64, 64});
 

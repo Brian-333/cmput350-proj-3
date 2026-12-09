@@ -13,6 +13,7 @@ struct HealthComponent {
     int maxHp;
     int invulnFrames = 0;    // Frames left where the entity can't be damaged
     int knockbackFrames = 0;  // Frames left where knockback overrides movement limits
+    int hurtFrames = 0;       // Frames left of the damage flash
 };
 
 }  // namespace ECSEngine
