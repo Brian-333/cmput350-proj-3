@@ -9,8 +9,17 @@
 #include "InputComponent.h"
 #include "Keyboard.h"
 #include "LocationComponent.h"
+#include "ScoreComponent.h"
 
 namespace ECSEngine {
+
+/**
+ * How a level went, passed to the lose and win actions.
+ */
+struct tRunStats {
+    int frames = 0;  // Frames the level ran, not counting time spent paused
+    int score = 0;   // The player's score when the level ended
+};
 
 /**
  * Watches the gameplay scene and pushes the pause, game over, and win scenes.
@@ -19,14 +28,15 @@ template <typename... Components>
 class GameStateSystem : public System<Components...> {
 public:
     using tStateAction = std::function<void(EngineView<Components...>*)>;
+    using tEndAction = std::function<void(EngineView<Components...>*, const tRunStats&)>;
 
     /**
      * Create the game state system.
      * @param onPause Run when the player presses Escape.
-     * @param onLose Run once when the player's health reaches 0.
-     * @param onWin Run once when the player reaches the exit.
+     * @param onLose Run once when the player's health reaches 0, with the level's stats.
+     * @param onWin Run once when the player reaches the exit, with the level's stats.
      */
-    GameStateSystem(tStateAction onPause, tStateAction onLose, tStateAction onWin)
+    GameStateSystem(tStateAction onPause, tEndAction onLose, tEndAction onWin)
         : mOnPause(std::move(onPause)), mOnLose(std::move(onLose)), mOnWin(std::move(onWin)) {}
 
     /**
@@ -48,6 +58,9 @@ public:
         auto& em = scene->GetEntityManager();
         auto& inputs = em.template GetComponentStorage<InputComponent>();
 
+        // Only runs while the scene is updating, so time spent paused is not counted
+        if (!mEnded) ++mFrames;
+
         for (std::size_t i = 0; i < inputs.mStorage.size(); ++i) {
             if (inputs.valid(i) == false) {
                 continue;
@@ -68,7 +81,7 @@ public:
                 auto& health = em.template GetComponent<HealthComponent>(playerId);
                 if (health.hp <= 0) {
                     mEnded = true;
-                    mOnLose(engine);
+                    mOnLose(engine, Stats(em, playerId));
                 }
             }
 
@@ -91,7 +104,7 @@ public:
                 auto& exitC = collisions[j];
                 if (exitC.exit == 1 && playerBox.Intersect(exitC.previousCollisionBox)) {
                     mEnded = true;
-                    mOnWin(engine);
+                    mOnWin(engine, Stats(em, playerId));
                     break;
                 }
             }
@@ -101,10 +114,26 @@ public:
     }
 
 private:
+    /**
+     * Collect the stats of the level so far.
+     * @param em The entity manager of the scene.
+     * @param playerId The player, whose ScoreComponent (if any) holds the score.
+     * @return The stats.
+     */
+    tRunStats Stats(EntityManager<Components...>& em, EntityID playerId) const {
+        tRunStats stats;
+        stats.frames = mFrames;
+        if (em.template HasComponent<ScoreComponent>(playerId)) {
+            stats.score = em.template GetComponent<ScoreComponent>(playerId).score;
+        }
+        return stats;
+    }
+
     tStateAction mOnPause;
-    tStateAction mOnLose;
-    tStateAction mOnWin;
+    tEndAction mOnLose;
+    tEndAction mOnWin;
     bool mEnded = false;  // Set once the lose or win scene has been pushed
+    int mFrames = 0;      // Frames this level has run (not paused)
 };
 
 }  // namespace ECSEngine

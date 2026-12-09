@@ -324,7 +324,7 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine);
 std::shared_ptr<Scene> MakeGameScene(View& engine);
 std::shared_ptr<Scene> MakePauseScene(View& engine);
 std::shared_ptr<Scene> MakeGameOverScene(View& engine);
-std::shared_ptr<Scene> MakeWinScene(View& engine);
+std::shared_ptr<Scene> MakeWinScene(View& engine, const ECSEngine::tRunStats& stats);
 
 /**
  * Add a line of screen-space text to a scene.
@@ -442,8 +442,26 @@ std::shared_ptr<Scene> MakeGameOverScene(View& engine) {
                            }}});
 }
 
-std::shared_ptr<Scene> MakeWinScene(View& engine) {
-    return MakeTextScene(engine, {{"You Win!", 64}, {"Enter: main menu", 28}},
+/**
+ * Format a frame count as minutes and seconds, for example "1:05.3".
+ * @param frames Frames at the engine's 60 frames per second.
+ * @return The formatted time.
+ */
+std::string FormatTime(int frames) {
+    int tenths = frames / 6;  // 60 frames per second
+    int minutes = tenths / 600;
+    int seconds = (tenths / 10) % 60;
+    std::string secs = std::to_string(seconds);
+    if (secs.size() < 2) secs = "0" + secs;
+    return std::to_string(minutes) + ":" + secs + "." + std::to_string(tenths % 10);
+}
+
+std::shared_ptr<Scene> MakeWinScene(View& engine, const ECSEngine::tRunStats& stats) {
+    return MakeTextScene(engine,
+                         {{"You Win!", 64},
+                          {"Time: " + FormatTime(stats.frames), 32},
+                          {"Score: " + std::to_string(stats.score), 32},
+                          {"Enter: main menu", 28}},
                          {{ECSEngine::Key::Enter, [](View* e) {
                              e->PopScene();
                              e->PopScene();
@@ -637,8 +655,10 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::HealthSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GameStateSystem<COMPONENTS>>(
         [](View* e) { e->AddScene(MakePauseScene(*e)); },
-        [](View* e) { e->AddScene(MakeGameOverScene(*e)); },
-        [](View* e) { e->AddScene(MakeWinScene(*e)); }));
+        [](View* e, const ECSEngine::tRunStats&) { e->AddScene(MakeGameOverScene(*e)); },
+        [](View* e, const ECSEngine::tRunStats& stats) {
+            e->AddScene(MakeWinScene(*e, stats));
+        }));
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
