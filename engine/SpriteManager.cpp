@@ -91,6 +91,17 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath) {
 }
 
 /**
+ * Get the size of an image file without adding it to the sprite sheet, for example to work out a
+ * sub-rectangle to register.
+ * @param texturePath The path to the image file. Each file is only loaded once.
+ * @return The image size in pixels.
+ * @throws sf::Exception if the image file cannot be loaded.
+ */
+sf::Vector2u SpriteManager::GetImageSize(const std::string& texturePath) {
+    return LoadSourceImage(texturePath).getSize();
+}
+
+/**
  * Get a decoded source image, loading it on first use.
  * @param texturePath The path to the image file.
  * @return The image, valid for the lifetime of the sprite manager.

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -88,6 +89,7 @@ struct MapTile {
     ECSEngine::SpriteID sprite = 0;
     bool hasSprite = false;
     ECSEngine::Rect bounds;  // Sprite bounds relative to the cell's top-left
+    ECSEngine::Rect box;     // Collision box relative to the cell's top-left
     bool collision = false;
     bool damage = false;
     bool breakable = false;  // Parsed, but no system breaks tiles yet
@@ -98,17 +100,22 @@ struct MapTile {
 /**
  * Load a map file into a scene. The file starts with a legend:
  *
- *     SYMBOL  IMAGE                 COLLISION  DAMAGE  BREAKABLE  COLLECTABLE  DESCRIPTION
- *     T       tiles/ground_02.png   1          0       0          0            TOP_GROUND
- *     #                             1          0       0          0            WALL
+ *     SYMBOL  IMAGE                COLLISION DAMAGE BREAKABLE COLLECTABLE BOX_X BOX_Y BOX_W BOX_H DESCRIPTION
+ *     T       tiles/ground_02.png  1         0      0         0           0     0     128   128   TOP_GROUND
+ *     S                            0         0      0         0                                 SPAWN_POINT
  *
- * The IMAGE column may be empty (invisible walls, spawn points). After a blank line, each
- * following line is one row of the grid, one symbol per cell.
+ * The IMAGE column may be empty (invisible walls, spawn points). The BOX columns are a rectangle in
+ * source image pixels, relative to the image's top-left. Only that part of the image is packed
+ * into the sprite sheet and drawn, so transparent margins are trimmed, and it is also the
+ * collision box. Leave all four empty to use the whole image. For a symbol without an image the
+ * box is the collision box relative to the cell's top-left (layout.pixelsPerTile pixels per cell),
+ * and empty means the whole cell.
+ * After a blank line, each following line is one row of the grid, one symbol per cell.
  *
- * Each image is packed whole into the engine's sprite sheet and drawn at its own aspect ratio,
- * scaled by layout.tileWidth / layout.pixelsPerTile, centered horizontally and resting on the
- * bottom of its cell. Solid and damaging tiles collide with their sprite bounds (or the whole
- * cell if they have no image), collectables become pick-ups (HEAL ones restore 1 hp instead of adding score), and the GOAL
+ * Each image (or its box) is packed into the engine's sprite sheet and drawn at its own aspect
+ * ratio, scaled by layout.tileWidth / layout.pixelsPerTile. The full image is centered
+ * horizontally in its cell; a box keeps its horizontal place within the image but rests on the
+ * bottom of the cell, so trimmed margins under an object do not leave it floating. Solid and damaging tiles collide with their box, collectables become pick-ups (HEAL ones restore 1 hp instead of adding score), and the GOAL
  * symbol becomes the exit.
  *
  * @param engine The engine, used for its sprite manager.
@@ -149,7 +156,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
         seenLegend = true;
         if (tokens[0] == "SYMBOL") continue;  // column headers
 
-        // symbol, optional image, then 4 flags and an optional description
+        // symbol, optional image, 4 flags, optional box, optional description
         size_t i = 1;
         std::string image;
         if (i < tokens.size() && tokens[i].find('.') != std::string::npos) image = tokens[i++];
@@ -163,17 +170,48 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
         tile.damage = tokens[i + 1] != "0";
         tile.breakable = tokens[i + 2] != "0";
         tile.collectable = tokens[i + 3] != "0";
-        if (tokens.size() > i + 4) tile.description = tokens[i + 4];
+        i += 4;
+
+        // Box: 4 numbers, or none
+        auto isNumber = [](const std::string& s) {
+            char* end = nullptr;
+            std::strtof(s.c_str(), &end);
+            return !s.empty() && *end == '\0';
+        };
+        bool hasBox = tokens.size() >= i + 4 && isNumber(tokens[i]) && isNumber(tokens[i + 1]) &&
+                      isNumber(tokens[i + 2]) && isNumber(tokens[i + 3]);
+        ECSEngine::Rect pixelBox;
+        if (hasBox) {
+            pixelBox = {{std::stof(tokens[i]), std::stof(tokens[i + 1])},
+                        std::stof(tokens[i + 2]),
+                        std::stof(tokens[i + 3])};
+            i += 4;
+        }
+        if (tokens.size() > i) tile.description = tokens[i];
 
         if (!image.empty()) {
-            tile.sprite = sm.RegisterTexture(imageDir + image);
+            const std::string imagePath = imageDir + image;
+            sf::Vector2u size = sm.GetImageSize(imagePath);
+            float imageLeft = (layout.tileWidth - static_cast<float>(size.x) * scale) / 2;
+            if (!hasBox) {
+                pixelBox = {{0, 0}, static_cast<float>(size.x), static_cast<float>(size.y)};
+            }
+            // Pack only the box, then draw it where it sits in the image horizontally, resting
+            // on the bottom of the cell
+            tile.sprite = sm.RegisterTexture(imagePath, pixelBox);
             tile.hasSprite = true;
-            auto size = sm.GetSprite(tile.sprite).getTextureRect().size;
-            float w = size.x * scale;
-            float h = size.y * scale;
-            tile.bounds = {{(layout.tileWidth - w) / 2, layout.tileHeight - h}, w, h};
+            float w = pixelBox.width * scale;
+            float h = pixelBox.height * scale;
+            tile.bounds = {{imageLeft + pixelBox.topLeft.x * scale, layout.tileHeight - h}, w, h};
+            tile.box = tile.bounds;
         } else {
             tile.bounds = {{0, 0}, layout.tileWidth, layout.tileHeight};
+            tile.box = tile.bounds;
+            if (hasBox) {
+                tile.box = {{pixelBox.topLeft.x * scale, pixelBox.topLeft.y * scale},
+                            pixelBox.width * scale,
+                            pixelBox.height * scale};
+            }
         }
         tiles[tokens[0][0]] = tile;
     }
@@ -213,7 +251,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
 
             if (tile.collision || tile.damage || tile.collectable || isExit) {
                 ECSEngine::CollisionComponent c{};
-                c.collisionBox = tile.bounds;
+                c.collisionBox = tile.box;
                 c.previousCollisionBox = c.collisionBox;
                 c.previousCollisionBox.topLeft += pos;
                 c.doesDamage = tile.damage;
@@ -346,8 +384,6 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     if (sf::Shader* damaged = shaderM.GetShader("damaged")) {
         damaged->setUniform("texture", sf::Shader::CurrentTexture);
     }
-    auto starSpriteId = spriteM.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png",
-                                                {{640, 320}, 64, 64});
 
     // Load maps: two parallax background layers behind the terrain. Each background cell is one
     // full-screen image, so it is scaled to the window height.
@@ -450,22 +486,6 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     auto boltSprite =
         spriteM.RegisterTexture(gResourcePath + "wizard/magic_sphere.png", {{0, 0}, 128, 128});
     auto heavySprite = boltSprite;
-
-    // Place a star
-    ECSEngine::Point2D starSpawn({512, 192});
-    auto starId = em.CreateEntity("star");
-    em.AddComponent(starId, ECSEngine::LocationComponent{starSpawn});
-    em.AddComponent(starId, ECSEngine::MovementComponent{{0, 0}});
-
-    ECSEngine::CollisionComponent starC{};
-    starC.staticEntity = 0;
-    starC.collisionBox = {{12, 13}, 40, 38};
-    starC.previousCollisionBox = starC.collisionBox;
-    starC.previousCollisionBox.topLeft += starSpawn;
-    starC.collectable = 1;
-    em.AddComponent(starId, starC);
-
-    em.AddComponent(starId, ECSEngine::SpriteComponent{starSpriteId, {{0, 0}, 64, 64}, true});
 
     // Setup score component
     ECSEngine::ScoreComponent sc{};

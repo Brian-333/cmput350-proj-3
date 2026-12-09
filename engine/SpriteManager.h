@@ -35,6 +35,7 @@ public:
     ~SpriteManager() = default;
     [[nodiscard]] SpriteID RegisterTexture(const std::string& texturePath, const Rect& sourceRect);
     [[nodiscard]] SpriteID RegisterTexture(const std::string& texturePath);
+    sf::Vector2u GetImageSize(const std::string& texturePath);
     sf::Sprite& GetSprite(SpriteID id);
     /**
      * Get the sprite sheet holding every registered sprite.

@@ -1,6 +1,6 @@
-SYMBOL  IMAGE                       COLLISION   DAMAGE  BREAKABLE   COLLECTABLE DESCRIPTION
-.                                   0           0       0           0           AIR
-B       background/layer_00.png     0           0       0           0           PARALLAX_FAR_CASTLE_SKY
+SYMBOL  IMAGE                       COLLISION   DAMAGE  BREAKABLE   COLLECTABLE BOX_X BOX_Y BOX_W BOX_H DESCRIPTION
+.                                   0           0       0           0                                   AIR
+B       background/layer_00.png     0           0       0           0                                   PARALLAX_FAR_CASTLE_SKY
 
 
 BBBBBBBBB
