@@ -45,6 +45,7 @@ set(ECS_COMPONENT_FILES
     TextComponent.h
     AnimationSetComponent.h
     ParticleComponent.h
+    AuraComponent.h
 )
 
 set(ECS_SYSTEM_FILES
@@ -66,6 +67,7 @@ set(ECS_SYSTEM_FILES
     GameStateSystem.h
     AnimationStateSystem.h
     ParticleSystem.h
+    AuraSystem.h
 )
 
 set(ECS_MANAGER_FILES

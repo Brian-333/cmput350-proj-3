@@ -99,7 +99,8 @@ public:
 
             CollisionComponent bulletC{};
             bulletC.projectile = 1;
-            bulletC.collisionBox = {{0, 0}, def.size, def.size / 2};
+            float hitOffset = (def.size - def.hitSize) / 2;
+            bulletC.collisionBox = {{hitOffset, hitOffset / 2}, def.hitSize, def.hitSize / 2};
             bulletC.previousCollisionBox = bulletC.collisionBox;
             bulletC.previousCollisionBox.topLeft += bulletSpawn;
             em.AddComponent(bulletId, bulletC);
