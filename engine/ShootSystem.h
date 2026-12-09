@@ -3,6 +3,7 @@
 #include <cmath>
 #include <vector>
 
+#include "AnimationSetComponent.h"
 #include "CollisionComponent.h"
 #include "ECSEngine.h"
 #include "LocationComponent.h"
@@ -12,6 +13,8 @@
 
 namespace ECSEngine {
 
+const int kProjectileFrameDuration = 4;  // engine frames per projectile animation frame
+
 /**
  * Spawns a projectile for every shooter that requested a shot this frame
  */
@@ -20,11 +23,11 @@ class ShootSystem : public System<Components...> {
 public:
     /**
      * Create the shoot system.
-     * @param boltSprite The sprite used for basic bolts.
-     * @param heavySprite The sprite used for heavy shots.
+     * @param boltAnimation The looping animation used for basic bolts.
+     * @param heavyAnimation The looping animation used for heavy shots.
      */
-    ShootSystem(SpriteID boltSprite, SpriteID heavySprite)
-        : mBoltSprite(boltSprite), mHeavySprite(heavySprite) {}
+    ShootSystem(Animation boltAnimation, Animation heavyAnimation)
+        : mBoltAnimation(boltAnimation), mHeavyAnimation(heavyAnimation) {}
 
     /**
      * Get the name of the system.
@@ -59,7 +62,7 @@ public:
             }
 
             const ShotDef& def = shooter.fire == tShot::kHeavy ? kHeavyShot : kBoltShot;
-            SpriteID sprite = shooter.fire == tShot::kHeavy ? mHeavySprite : mBoltSprite;
+            Animation animation = shooter.fire == tShot::kHeavy ? mHeavyAnimation : mBoltAnimation;
             shooter.fire = tShot::kNone;
 
             if (!em.template HasComponent<LocationComponent>(shooterId)) {
@@ -81,18 +84,22 @@ public:
                 bulletSpawn.y += box.topLeft.y + box.height / 2;
             }
             bulletSpawn.x -= def.size / 2;
-            bulletSpawn.y -= def.size / 2;
+            bulletSpawn.y -= def.size / 4;
 
             auto bulletId = em.CreateEntity("bullet");
             em.AddComponent(bulletId, LocationComponent{bulletSpawn});
             em.AddComponent(bulletId, MovementComponent{Point2D(direction.x * def.speed,
-                                                                direction.y * def.speed)});
+                                                                direction.y * def.speed - 1.f)});
             em.AddComponent(bulletId, GravityComponent(Point2D(0.f, def.gravity)));
-            em.AddComponent(bulletId, SpriteComponent{sprite, {{0, 0}, def.size, def.size}, true});
+            SpriteComponent bulletSprite{animation.first, {{0, 0}, def.size, def.size / 2}, true};
+            bulletSprite.firstFrame = animation.first;
+            bulletSprite.frameCount = animation.count;
+            bulletSprite.frameDuration = kProjectileFrameDuration;
+            em.AddComponent(bulletId, bulletSprite);
 
             CollisionComponent bulletC{};
             bulletC.projectile = 1;
-            bulletC.collisionBox = {{0, 0}, def.size, def.size};
+            bulletC.collisionBox = {{0, 0}, def.size, def.size / 2};
             bulletC.previousCollisionBox = bulletC.collisionBox;
             bulletC.previousCollisionBox.topLeft += bulletSpawn;
             em.AddComponent(bulletId, bulletC);
@@ -104,8 +111,8 @@ public:
     }
 
 private:
-    SpriteID mBoltSprite;   // Sprite for basic bolts
-    SpriteID mHeavySprite;  // Sprite for heavy shots
+    Animation mBoltAnimation;   // Animation for basic bolts
+    Animation mHeavyAnimation;  // Animation for heavy shots
 };
 
 }  // namespace ECSEngine

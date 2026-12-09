@@ -324,6 +324,11 @@ public:
                     if (em.template HasComponent<InputComponent>(hitId)) {
                         continue;
                     }
+                    // projectiles also pass through coins and other pick-ups
+                    const auto& hitC = hitId == id ? collisionC : collisionOtherC;
+                    if (hitC.collectable == 1) {
+                        continue;
+                    }
 
                     bool enemyDied = false;
                     if (em.template HasComponent<EnemyComponent>(hitId) &&

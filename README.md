@@ -245,6 +245,20 @@ outlined in the same chat.
 - `platformer/main.cpp`: `RegisterStrip`; wizard player (idle/run/jump) and skeleton walk
   animations, both drawn at 160x160 with body-sized collision boxes
 
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> Lets improve our projectile, right now the sprite coming out matches the player sprite, we should have an actual projectile.
+
+**Code produced:**
+
+- `platformer/main.cpp`: `RegisterFrames` (any frame size and start position; `RegisterStrip` now
+  uses it); bolt and heavy projectile animations from the wizard's `charge_2` / `charge_1` strips
+- `engine/ShootSystem.h`: takes projectile animations instead of single sprites; bullets animate
+  and are twice as wide as they are tall
+- `engine/ShooterComponent.h`: projectile sizes for the new art
+
 ## Team
 
 | Area | Owner |

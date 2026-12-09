@@ -276,6 +276,27 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
 }
 
 /**
+ * Register frames laid out side by side in a sprite strip so they get consecutive SpriteIDs, as
+ * the sprite system's animation expects. Each frame is the same size as the first, one frame width
+ * to the right of the one before.
+ * @param spriteM The sprite manager to register the frames with.
+ * @param path Path to the strip image.
+ * @param firstFrame Source rectangle of the first frame.
+ * @param count Number of frames.
+ * @return The first SpriteID and frame count.
+ */
+ECSEngine::Animation RegisterFrames(ECSEngine::SpriteManager& spriteM, const std::string& path,
+                                    ECSEngine::Rect firstFrame, int count) {
+    ECSEngine::Animation animation{spriteM.RegisterTexture(path, firstFrame), count};
+    for (int i = 1; i < count; ++i) {
+        ECSEngine::Rect frame = firstFrame;
+        frame.topLeft.x += static_cast<float>(i) * firstFrame.width;
+        (void)spriteM.RegisterTexture(path, frame);
+    }
+    return animation;
+}
+
+/**
  * Register every 128x128 frame of a horizontal sprite strip so the frames get consecutive
  * SpriteIDs, as the sprite system's animation expects.
  * @param spriteM The sprite manager to register the frames with.
@@ -285,11 +306,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
  */
 ECSEngine::Animation RegisterStrip(ECSEngine::SpriteManager& spriteM, const std::string& path,
                                    int count) {
-    ECSEngine::Animation animation{spriteM.RegisterTexture(path, {{0, 0}, 128, 128}), count};
-    for (int i = 1; i < count; ++i) {
-        (void)spriteM.RegisterTexture(path, {{static_cast<float>(i) * 128.f, 0.f}, 128, 128});
-    }
-    return animation;
+    return RegisterFrames(spriteM, path, {{0, 0}, 128, 128}, count);
 }
 
 std::shared_ptr<Scene> MakeMenuScene(View& engine);
@@ -482,10 +499,11 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         em.AddComponent(heartId, ECSEngine::LocationComponent{{20.f + static_cast<float>(i) * 50.f, 20.f}});
     }
 
-    // Projectile sprites (first frame of the magic sphere strip for now)
-    auto boltSprite =
-        spriteM.RegisterTexture(gResourcePath + "wizard/magic_sphere.png", {{0, 0}, 128, 128});
-    auto heavySprite = boltSprite;
+    // Projectile animations: the flight frames of the wizard's charge effects, cropped to 64x32
+    ECSEngine::Animation boltAnimation =
+        RegisterFrames(spriteM, gResourcePath + "wizard/charge_2.png", {{128, 48}, 64, 32}, 4);
+    ECSEngine::Animation heavyAnimation =
+        RegisterFrames(spriteM, gResourcePath + "wizard/charge_1.png", {{64, 48}, 64, 32}, 4);
 
     // Setup score component
     ECSEngine::ScoreComponent sc{};
@@ -519,7 +537,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     // Add all systems
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::ShootSystem<COMPONENTS>>(boltSprite, heavySprite));
+    sm.AddSystem(std::make_unique<ECSEngine::ShootSystem<COMPONENTS>>(boltAnimation, heavyAnimation));
     sm.AddSystem(std::make_unique<ECSEngine::ProjectileSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::EnemyAISystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
