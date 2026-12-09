@@ -449,8 +449,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     // TODO: change the exclusion zones to not be hardcoded
     em.AddComponent(camera, ECSEngine::CameraComponent{{playerSpawn.x, terrain.height > 0 ? terrain.height / 2 : 448.f},
                                                        1.f,
-                                                       {{102.4f, 0.f}, 819.2f, 768},
-                                                       {{307.2f, 0.f}, 409.6f, 768.f},
+                                                       {{358.4f, 0.f}, 307.2f, 768.f},
+                                                       {{460.8f, 0.f}, 102.4f, 768.f},
                                                        0.05f});
 
     // Add all systems
