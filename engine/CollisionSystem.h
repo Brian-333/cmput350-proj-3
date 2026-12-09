@@ -9,6 +9,7 @@
 #include "HealthComponent.h"
 #include "InputComponent.h"
 #include "LocationComponent.h"
+#include "ParticleComponent.h"
 #include "ProjectileComponent.h"
 #include "ScoreComponent.h"
 
@@ -17,6 +18,12 @@ namespace ECSEngine {
 const float kStarBounce = 0.7f;
 const float kShakeScale = 0.15f;
 const int kShakeFrames = 6;
+const int kHitParticles = 8;
+const float kHitParticleSpeed = 4.f;
+const int kHeavyHitParticles = 40;
+const float kHeavyHitParticleSpeed = 8.f;
+const int kDeathParticles = 25;
+const float kDeathParticleSpeed = 6.f;
 const int kPlayerInvulnFrames = 60;
 const int kEnemyHurtFrames = 10;  // How long an enemy flashes after a projectile hits it
 const float kPlayerKnockbackX = 8.f;
@@ -107,6 +114,7 @@ public:
                 }
                 // projectiles are destroyed by anything solid
                 if (collisionC.projectile == 1) {
+                    RequestHitBurst(em, id, BoxCenter(locationC, collisionC));
                     em.RemoveEntity(id);
                     break;
                 }
@@ -341,6 +349,15 @@ public:
                         enemyDied = enemyHealth.hp <= 0;
                     }
 
+                    const auto& bulletLocation = bulletId == id ? locationC : locationOtherC;
+                    const auto& bulletC = bulletId == id ? collisionC : collisionOtherC;
+                    RequestHitBurst(em, bulletId, BoxCenter(bulletLocation, bulletC));
+                    if (enemyDied) {
+                        const auto& hitLocation = hitId == id ? locationC : locationOtherC;
+                        RequestBurst(em, BoxCenter(hitLocation, hitC), kDeathParticles,
+                                     kDeathParticleSpeed);
+                    }
+
                     em.RemoveEntity(bulletId);
                     if (enemyDied) {
                         em.RemoveEntity(hitId);
@@ -438,6 +455,56 @@ public:
             }
         }
         return kContinue;
+    }
+
+private:
+    /**
+     * Get the world-space center of an entity's collision box.
+     * @param location The entity's location.
+     * @param collision The entity's collision component.
+     * @return The center point.
+     */
+    static Point2D BoxCenter(const LocationComponent& location, const CollisionComponent& collision) {
+        const Rect& box = collision.collisionBox;
+        return Point2D(location.loc.x + box.topLeft.x + box.width / 2,
+                       location.loc.y + box.topLeft.y + box.height / 2);
+    }
+
+    /**
+     * Queue the burst for a projectile hitting something: heavy shots (those with an area of
+     * effect) burst much bigger than bolts.
+     * @param em The entity manager holding the projectile and the emitter.
+     * @param bulletId The projectile that hit.
+     * @param position Center of the burst in world coordinates.
+     */
+    static void RequestHitBurst(EntityManager<Components...>& em, EntityID bulletId,
+                                Point2D position) {
+        bool heavy = em.template HasComponent<ProjectileComponent>(bulletId) &&
+                     em.template GetComponent<ProjectileComponent>(bulletId).aoeRadius > 0;
+        if (heavy) {
+            RequestBurst(em, position, kHeavyHitParticles, kHeavyHitParticleSpeed);
+        } else {
+            RequestBurst(em, position, kHitParticles, kHitParticleSpeed);
+        }
+    }
+
+    /**
+     * Queue a particle burst on the scene's particle emitter. ParticleSystem spawns it.
+     * @param em The entity manager holding the emitter.
+     * @param position Center of the burst in world coordinates.
+     * @param count Number of particles.
+     * @param speed Max starting speed in pixels per frame.
+     */
+    static void RequestBurst(EntityManager<Components...>& em, Point2D position, int count,
+                             float speed) {
+        auto& emitters = em.template GetComponentStorage<ParticleEmitterComponent>();
+        for (std::size_t i = 0; i < emitters.mStorage.size(); ++i) {
+            if (emitters.valid(i) == false) {
+                continue;
+            }
+            emitters[i].bursts.push_back({position, count, speed});
+            return;
+        }
     }
 };
 

@@ -195,6 +195,9 @@ static void AppendQuad(sf::VertexArray& verts,
  * @return The offset to add to the sprite's world x.
  */
 static float CalculateParallax(int layer, float cameraLeft) {
+    // only background layers (below 128) scroll slower; higher layers move with the world and
+    // just draw on top (particles, effects)
+    if (layer >= 128) return 0.f;
     float f = std::pow(0.95f, static_cast<float>(128 - layer));
     return (1.f - f) * cameraLeft;
 }

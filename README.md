@@ -259,6 +259,36 @@ outlined in the same chat.
   and are twice as wide as they are tall
 - `engine/ShooterComponent.h`: projectile sizes for the new art
 
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> Ok particle time, when particles die they should explode into a bunch of particles. Lets use fma for this
+
+(Clarified in the same chat: bursts on projectile hits, enemy deaths, and box breaks, with
+`std::fma`; SIMD was discussed and dropped.)
+
+**Code produced:**
+
+- `engine/ParticleComponent.h`: `ParticleComponent`, `ParticleBurst`, `ParticleEmitterComponent`
+- `engine/ParticleSystem.h`: spawns queued bursts and moves particles with `std::fma`, shrinking and
+  removing them as they age
+- `engine/CollisionSystem.h`: `BoxCenter` and `RequestBurst`; bursts when a projectile hits a wall
+  or entity and when an enemy dies
+- `platformer/main.cpp`: particle emitter entity, spark sprite, and `ParticleSystem`
+
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> particles are showing on the wrong side, also the heavy attack should show a lot more
+
+**Code produced:**
+
+- `engine/SpriteSystem.h`: parallax only applies to layers below 128, so layers above it draw on
+  top without being offset
+- `engine/CollisionSystem.h`: `RequestHitBurst`; heavy shots burst with 40 particles instead of 8
+
 ## Team
 
 | Area | Owner |

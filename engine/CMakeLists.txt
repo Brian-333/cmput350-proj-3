@@ -44,6 +44,7 @@ set(ECS_COMPONENT_FILES
     ProjectileComponent.h
     TextComponent.h
     AnimationSetComponent.h
+    ParticleComponent.h
 )
 
 set(ECS_SYSTEM_FILES
@@ -64,6 +65,7 @@ set(ECS_SYSTEM_FILES
     MenuSystem.h
     GameStateSystem.h
     AnimationStateSystem.h
+    ParticleSystem.h
 )
 
 set(ECS_MANAGER_FILES

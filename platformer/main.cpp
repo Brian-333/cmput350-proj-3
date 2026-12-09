@@ -28,6 +28,8 @@
 #include "MathUtil.h"
 #include "MenuSystem.h"
 #include "MovementSystem.h"
+#include "ParticleComponent.h"
+#include "ParticleSystem.h"
 #include "ProjectileComponent.h"
 #include "ProjectileSystem.h"
 #include "ScoreComponent.h"
@@ -50,7 +52,8 @@ std::string gResourcePath = "../assets/";
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, \
         ECSEngine::ShooterComponent, ECSEngine::HealthComponent, ECSEngine::EnemyComponent, \
         ECSEngine::ProjectileComponent, ECSEngine::TextComponent, ECSEngine::HeartComponent, \
-        ECSEngine::AnimationSetComponent
+        ECSEngine::AnimationSetComponent, ECSEngine::ParticleComponent, \
+        ECSEngine::ParticleEmitterComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
@@ -534,6 +537,12 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
                                                        {{460.8f, 0.f}, 102.4f, 768.f},
                                                        0.05f});
 
+    // Particles: one emitter that any system can queue bursts on, and a small blue spark sprite
+    auto emitterId = em.CreateEntity("particleEmitter");
+    em.AddComponent(emitterId, ECSEngine::ParticleEmitterComponent{});
+    auto particleSprite =
+        spriteM.RegisterTexture(gResourcePath + "wizard/charge_2.png", {{36, 58}, 9, 9});
+
     // Add all systems
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
@@ -543,6 +552,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::ParticleSystem<COMPONENTS>>(particleSprite));
     sm.AddSystem(std::make_unique<ECSEngine::AnimationStateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::HealthSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GameStateSystem<COMPONENTS>>(
