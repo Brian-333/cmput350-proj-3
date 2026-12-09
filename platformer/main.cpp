@@ -545,7 +545,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         em.AddComponent(enemyId, enemy);
     }
 
-    const int playerMaxHealth = 5;
+    const int playerMaxHealth = 3;
     em.AddComponent(playerId,
                     ECSEngine::HealthComponent{playerId, playerMaxHealth, playerMaxHealth});
 
