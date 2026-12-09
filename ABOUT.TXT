@@ -10,7 +10,7 @@ Team members
 1. Implementation notes
 -----------------------
 Engine
-- Scene stack semantics (pausesBelow / drawsBelow): <describe>
+- Scene stack semantics (tSceneMode: opaque, pause overlay, running overlay): <describe>
 - How systems push/pop scenes: <describe>
 - Full views (bonus 2): <describe how each scene's WindowManager/sf::View works>
 
