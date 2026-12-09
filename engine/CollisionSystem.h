@@ -95,7 +95,7 @@ public:
 
                 auto& tile = collisions[i];
 
-                if (tile.staticEntity == 0) {
+                if (tile.staticEntity == 0 || collisionC.ignoresTiles == 1) {
                     continue;
                 }
 
@@ -112,8 +112,11 @@ public:
                 if (overlapBox.width <= 0 || overlapBox.height <= 0) {
                     continue;
                 }
-                // projectiles are destroyed by anything solid
+                // projectiles are destroyed by anything solid, and break breakable tiles
                 if (collisionC.projectile == 1) {
+                    if (tile.breakable == 1) {
+                        tile.broken = 1;  // BreakableSystem removes it after this system
+                    }
                     RequestHitBurst(em, id, BoxCenter(locationC, collisionC));
                     em.RemoveEntity(id);
                     break;

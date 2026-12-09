@@ -23,6 +23,9 @@ struct CollisionComponent {
     uint8_t exit : 1;           // Reaching it wins the level (not solid)
     uint8_t projectile : 1;     // Removed on hitting anything solid; passes through the player
     uint8_t heals : 1;          // Collectable restores 1 hp instead of adding score
+    uint8_t breakable : 1;      // Static tile that a projectile breaks (e.g. crates)
+    uint8_t broken : 1;         // Hit by a projectile this frame; BreakableSystem removes it
+    uint8_t ignoresTiles : 1;   // Passes through static tiles; still collides with dynamic ones
     Rect collisionBox;          // The bounding box for collision detection
     Rect previousCollisionBox;  // The previous bounding box for collision detection
 };

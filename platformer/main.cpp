@@ -12,6 +12,7 @@
 #include "AnimationStateSystem.h"
 #include "AuraComponent.h"
 #include "AuraSystem.h"
+#include "BreakableSystem.h"
 #include "CameraSystem.h"
 #include "CollisionComponent.h"
 #include "CollisionLateSystem.h"
@@ -20,6 +21,8 @@
 #include "EnemyAISystem.h"
 #include "EnemyComponent.h"
 #include "EntityManager.h"
+#include "FlockComponent.h"
+#include "FlockSystem.h"
 #include "GameStateSystem.h"
 #include "GravitySystem.h"
 #include "HealthComponent.h"
@@ -55,7 +58,7 @@ std::string gResourcePath = "../assets/";
         ECSEngine::ShooterComponent, ECSEngine::HealthComponent, ECSEngine::EnemyComponent, \
         ECSEngine::ProjectileComponent, ECSEngine::TextComponent, ECSEngine::HeartComponent, \
         ECSEngine::AnimationSetComponent, ECSEngine::ParticleComponent, \
-        ECSEngine::ParticleEmitterComponent, ECSEngine::AuraComponent
+        ECSEngine::ParticleEmitterComponent, ECSEngine::AuraComponent, ECSEngine::FlockComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
@@ -97,7 +100,7 @@ struct MapTile {
     ECSEngine::Rect box;     // Collision box relative to the cell's top-left
     bool collision = false;
     bool damage = false;
-    bool breakable = false;  // Parsed, but no system breaks tiles yet
+    bool breakable = false;  // Broken by projectiles (BreakableSystem drops coins)
     bool collectable = false;
     std::string description;
 };
@@ -263,6 +266,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
                 c.exit = isExit;
                 c.collectable = tile.collectable;
                 c.heals = tile.collectable && tile.description == "HEAL";
+                c.breakable = tile.breakable;
                 // Collectables are dynamic so the collision system checks them against the
                 // player, but they have no velocity or gravity so they stay put.
                 c.staticEntity = !tile.collectable && !isExit;
@@ -555,15 +559,26 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     em.AddComponent(auraId, auraSprite);
     em.AddComponent(auraId, ECSEngine::AuraComponent{auraId, playerId, 150.f, 190.f});
 
+    // Spinning coin dropped by broken crates: coin_01.png to coin_06.png, registered one after
+    // another so the frames get consecutive SpriteIDs
+    ECSEngine::Animation coinAnimation{0, 6};
+    for (int i = 1; i <= coinAnimation.count; ++i) {
+        auto frame = spriteM.RegisterTexture(gResourcePath + "level/collectables/coin_0" +
+                                             std::to_string(i) + ".png");
+        if (i == 1) coinAnimation.first = frame;
+    }
+
     // Add all systems
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ShootSystem<COMPONENTS>>(boltAnimation, heavyAnimation));
     sm.AddSystem(std::make_unique<ECSEngine::ProjectileSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::EnemyAISystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::FlockSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::BreakableSystem<COMPONENTS>>(coinAnimation));
     sm.AddSystem(std::make_unique<ECSEngine::ParticleSystem<COMPONENTS>>(particleSprite));
     sm.AddSystem(std::make_unique<ECSEngine::AuraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::AnimationStateSystem<COMPONENTS>>());
