@@ -21,11 +21,12 @@ struct ShotDef {
     int damage;       // Damage dealt to each enemy hit
     float aoeRadius;  // Explosion radius in pixels (0 = single target)
     int lifetime;     // Frames before the projectile disappears
-    float size;       // Width of the sprite and collision box (height is half the width)
+    float size;       // Width of the sprite (height is half the width)
+    float hitSize;    // Width of the collision box, centered in the sprite (height is half)
 };
 
-const ShotDef kBoltShot{14.f, 0.08f, 1, 0.f, 90, 80.f};
-const ShotDef kHeavyShot{9.f, 0.04f, 3, 150.f, 150, 128.f};
+const ShotDef kBoltShot{14.f, 0.08f, 1, 0.f, 90, 80.f, 36.f};
+const ShotDef kHeavyShot{9.f, 0.04f, 3, 150.f, 150, 128.f, 56.f};
 
 /**
  * Shooting state for an entity that can fire projectiles.

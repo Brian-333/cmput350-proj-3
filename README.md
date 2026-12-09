@@ -289,6 +289,31 @@ outlined in the same chat.
   top without being offset
 - `engine/CollisionSystem.h`: `RequestHitBurst`; heavy shots burst with 40 particles instead of 8
 
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> A glowing aura around the player for when they charge their attack (with a shader) would be nice, full brightness when it is fully charged
+
+**Code produced:**
+
+- `assets/shaders/aura.frag`: glowing ring whose brightness follows a `charge` uniform, pulsing
+  when fully charged
+- `engine/AuraComponent.h`, `engine/AuraSystem.h`: aura entity that follows its owner and sets the
+  shader's uniforms from the owner's `ShooterComponent::chargeFrames`
+- `platformer/main.cpp`: aura shader registered in the game scene, aura entity, `AuraSystem`
+
+**Tool:** Claude (Opus 5.5), 2026-12-08
+
+**Prompt:**
+
+> also the hitboxes of our projectiles should be smaller than their actual sprites
+
+**Code produced:**
+
+- `engine/ShooterComponent.h`: `ShotDef::hitSize`
+- `engine/ShootSystem.h`: projectile collision boxes use `hitSize`, centered in the sprite
+
 ## Team
 
 | Area | Owner |

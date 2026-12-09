@@ -10,6 +10,8 @@
 
 #include "AnimationSetComponent.h"
 #include "AnimationStateSystem.h"
+#include "AuraComponent.h"
+#include "AuraSystem.h"
 #include "CameraSystem.h"
 #include "CollisionComponent.h"
 #include "CollisionLateSystem.h"
@@ -53,7 +55,7 @@ std::string gResourcePath = "../assets/";
         ECSEngine::ShooterComponent, ECSEngine::HealthComponent, ECSEngine::EnemyComponent, \
         ECSEngine::ProjectileComponent, ECSEngine::TextComponent, ECSEngine::HeartComponent, \
         ECSEngine::AnimationSetComponent, ECSEngine::ParticleComponent, \
-        ECSEngine::ParticleEmitterComponent
+        ECSEngine::ParticleEmitterComponent, ECSEngine::AuraComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
@@ -543,6 +545,16 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     auto particleSprite =
         spriteM.RegisterTexture(gResourcePath + "wizard/charge_2.png", {{36, 58}, 9, 9});
 
+    // Charge aura around the player, drawn by the aura shader. Its sprite is only there to give
+    // the quad a spot in the sprite sheet; the shader draws the glow itself.
+    gameScene->GetShaderManager().RegisterShader(gResourcePath + "shaders/aura.frag", "aura");
+    auto auraId = em.CreateEntity("aura");
+    em.AddComponent(auraId, ECSEngine::LocationComponent{playerSpawn});
+    ECSEngine::SpriteComponent auraSprite{particleSprite, {{0, 0}, 0, 0}, true};
+    auraSprite.shader = "aura";
+    em.AddComponent(auraId, auraSprite);
+    em.AddComponent(auraId, ECSEngine::AuraComponent{auraId, playerId, 150.f, 190.f});
+
     // Add all systems
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
@@ -553,6 +565,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ParticleSystem<COMPONENTS>>(particleSprite));
+    sm.AddSystem(std::make_unique<ECSEngine::AuraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::AnimationStateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::HealthSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GameStateSystem<COMPONENTS>>(
