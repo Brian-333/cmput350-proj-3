@@ -593,11 +593,13 @@ int main(int argc, char* argv[]) {
 
     // Load sounds
     auto& soundM = engine.GetSoundManager();
-    soundM.RegisterSound(gResourcePath + "sfx_jump.ogg", "playerJump", 50.f);
-    soundM.RegisterSound(gResourcePath + "sfx_gem.ogg", "starCollect", 50.f);
+    soundM.RegisterSound(gResourcePath + "new_sfx/jumpswoosh.ogg", "playerJump", 50.f);
+    soundM.RegisterSound(gResourcePath + "sfx_gem.ogg", "starCollect", 30.f);
     soundM.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "playerLand", 50.f);
     soundM.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "wallSlide", 50.f);
-    soundM.RegisterSound(gResourcePath + "error_008.ogg", "playerHurt", 50.f);
+    soundM.RegisterSound(gResourcePath + "new_sfx/grunt.ogg", "playerHurt", 50.f);
+    soundM.RegisterSound(gResourcePath + "new_sfx/shimmer_1.ogg", "playerShoot", 25.f);
+    soundM.RegisterSound(gResourcePath + "new_sfx/skeleton.ogg", "enemyHit", 90.f);
 
     engine.AddScene(MakeMenuScene(engine));
     engine.Run();

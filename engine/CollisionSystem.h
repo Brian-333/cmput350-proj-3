@@ -347,6 +347,7 @@ public:
                         enemyHealth.hp -= projectile.damage;
                         enemyHealth.hurtFrames = kEnemyHurtFrames;
                         enemyDied = enemyHealth.hp <= 0;
+                        engine->GetSoundManager().GetSound("enemyHit").play();
                     }
 
                     const auto& bulletLocation = bulletId == id ? locationC : locationOtherC;

@@ -314,6 +314,18 @@ outlined in the same chat.
 - `engine/ShooterComponent.h`: `ShotDef::hitSize`
 - `engine/ShootSystem.h`: projectile collision boxes use `hitSize`, centered in the sprite
 
+**Tool:** Claude (Opus 5.5, using a subagent), 2026-12-08
+
+**Prompt:**
+
+> get a subagent to expand our world. I think more platforming sections requiring the wall jump would be cool in it. Right now it takes about 30 seconds to beat so I think tripling the playtime would be acceptable.
+
+**Content produced:**
+
+- `assets/maps/level_1/terrain.map`: level widened from 181 to 412 columns with four wall-jump
+  shafts, two spike chimneys, two dash gaps, five enemy arenas, coins, health pickups, and
+  checkpoints; goal moved to the new end (map data only, no code)
+
 ## Team
 
 | Area | Owner |
