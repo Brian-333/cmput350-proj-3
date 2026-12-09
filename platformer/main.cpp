@@ -248,6 +248,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
                 continue;
             }
             bool isExit = tile.description == "GOAL";
+            bool isCheckpoint = tile.description == "CHECKPOINT";
             if (!tile.hasSprite && !tile.collision && !isExit) continue;  // air
 
             ECSEngine::EntityID id = em.CreateEntity("tile");
@@ -257,7 +258,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
                                                                layout.layer});
             }
 
-            if (tile.collision || tile.damage || tile.collectable || isExit) {
+            if (tile.collision || tile.damage || tile.collectable || isExit || isCheckpoint) {
                 ECSEngine::CollisionComponent c{};
                 c.collisionBox = tile.box;
                 c.previousCollisionBox = c.collisionBox;
@@ -267,6 +268,7 @@ MapInfo LoadMap(View& engine, Scene& scene, const std::string& mapPath,
                 c.collectable = tile.collectable;
                 c.heals = tile.collectable && tile.description == "HEAL";
                 c.breakable = tile.breakable;
+                c.checkpoint = isCheckpoint;
                 // Collectables are dynamic so the collision system checks them against the
                 // player, but they have no velocity or gravity so they stay put.
                 c.staticEntity = !tile.collectable && !isExit;

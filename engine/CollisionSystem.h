@@ -131,6 +131,15 @@ public:
                     break;
                 }
 
+                // check checkpoint: sets the player's respawn point, and is never solid
+                if (tile.checkpoint == 1) {
+                    if (em.template HasComponent<RespawnComponent>(id)) {
+                        auto& respawn = em.template GetComponent<RespawnComponent>(id);
+                        respawn.loc = locationC.loc;
+                    }
+                    continue;
+                }
+
                 // AI assistance (Claude) was used for this side detection
                 // which side of the tile were we on last frame? (0.01f absorbs float rounding when
                 // flush)

@@ -26,6 +26,7 @@ struct CollisionComponent {
     uint8_t breakable : 1;      // Static tile that a projectile breaks (e.g. crates)
     uint8_t broken : 1;         // Hit by a projectile this frame; BreakableSystem removes it
     uint8_t ignoresTiles : 1;   // Passes through static tiles; still collides with dynamic ones
+    uint8_t checkpoint : 1;     // Touching it sets the player's respawn point (not solid)
     Rect collisionBox;          // The bounding box for collision detection
     Rect previousCollisionBox;  // The previous bounding box for collision detection
 };
