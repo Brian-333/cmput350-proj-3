@@ -24,6 +24,7 @@ struct tRunStats {
     int score = 0;   // The player's score when the level ended
 };
 
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * Watches the gameplay scene and pushes the pause, game over, and win scenes.
  */

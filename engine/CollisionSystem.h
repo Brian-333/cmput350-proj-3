@@ -30,6 +30,7 @@ const float kPlayerKnockbackX = 8.f;
 const float kPlayerKnockbackY = 8.f;
 const int kPlayerKnockbackFrames = 10;
 
+// Parts written with help of Claude (enemy, projectile, checkpoint, particles); see AI_LOG.md.
 /**
  * Resolves collisions between dynamic entities and static tiles, and between dynamic entities.
  */
@@ -123,7 +124,8 @@ public:
                 }
 
                 // check spike
-                if (tile.doesDamage == 1 && em.template HasComponent<RespawnComponent>(id) && em.template HasComponent<HealthComponent>(id)) {
+                if (tile.doesDamage == 1 && em.template HasComponent<RespawnComponent>(id) &&
+                    em.template HasComponent<HealthComponent>(id)) {
                     auto& respawn = em.template GetComponent<RespawnComponent>(id);
                     auto& health = em.template GetComponent<HealthComponent>(id);
 
@@ -479,7 +481,8 @@ private:
      * @param collision The entity's collision component.
      * @return The center point.
      */
-    static Point2D BoxCenter(const LocationComponent& location, const CollisionComponent& collision) {
+    static Point2D BoxCenter(const LocationComponent& location,
+                             const CollisionComponent& collision) {
         const Rect& box = collision.collisionBox;
         return Point2D(location.loc.x + box.topLeft.x + box.width / 2,
                        location.loc.y + box.topLeft.y + box.height / 2);

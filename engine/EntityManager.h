@@ -122,7 +122,6 @@ public:
      */
     template <typename T>
     ComponentStorage<T>& GetComponentStorage() {
-        // Re-write code
         return std::get<ComponentStorage<T>>(mComponentStorages);
     }
 
@@ -133,7 +132,7 @@ public:
      */
     bool IsValid(EntityID id) const { return ValidEntity(id); }
 
-    // TODO: Implement iterators for the entity manager
+    // Iterators over every entity slot, including removed ones: check IsValid() while iterating
     using tEntity = std::vector<Entity>;
     using const_iterator = tEntity::const_iterator;
     const_iterator cbegin() const { return mEntities.begin(); }

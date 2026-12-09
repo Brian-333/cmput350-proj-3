@@ -5,7 +5,7 @@
 
 namespace ECSEngine {
 
-// AI-assisted (Claude): ShooterComponent, tShot, and ShotDef. See README "AI Usage".
+// AI-assisted (Claude): ShooterComponent, tShot, and ShotDef. See AI_LOG.md.
 
 /**
  * The kind of shot an entity has asked to fire this frame.

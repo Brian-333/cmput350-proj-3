@@ -1,12 +1,8 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
-#include <algorithm>
-#include <SFML/Graphics/VertexArray.hpp>
-#include <SFML/Graphics/Sprite.hpp>
-#include <SFML/Graphics/Texture.hpp>
-#include <SFML/Graphics/RenderStates.hpp>
 
 #include "ECSEngine.h"
 #include "LocationComponent.h"
@@ -14,6 +10,10 @@
 #include "SpriteComponent.h"
 #include "SpriteManager.h"
 #include "SystemManager.h"
+#include <SFML/Graphics/RenderStates.hpp>
+#include <SFML/Graphics/Sprite.hpp>
+#include <SFML/Graphics/Texture.hpp>
+#include <SFML/Graphics/VertexArray.hpp>
 
 namespace ECSEngine {
 
@@ -47,8 +47,9 @@ public:
 
     /**
      * Draw each sprite at its entity's location, converting world-space sprites to the window.
-     * Note: ECSEngine::Run owns clear() and display(), so DebugDraw can draw after this system.
-     * apply parallax per layer, and advance animations.
+     * Sprites are batched into one sf::VertexArray per (layer, shader) from the shared sprite
+     * sheet, with parallax per layer and animation advanced here. ECSEngine::Run owns clear() and
+     * display(), so DebugDraw can draw after this system.
      * @param engine The engine view used to access the sprite manager.
      * @param scene The scene view used to access the entity, window, and shader managers.
      * @return kContinue to keep the engine running.
@@ -81,8 +82,9 @@ public:
                 spriteC.frameTimer++;
                 if (spriteC.frameTimer >= spriteC.frameDuration) {
                     spriteC.frameTimer = 0;
-            
-                    const SpriteID last = spriteC.firstFrame + static_cast<SpriteID>(spriteC.frameCount - 1);
+
+                    const SpriteID last =
+                        spriteC.firstFrame + static_cast<SpriteID>(spriteC.frameCount - 1);
                     if (spriteC.textureID < last) {
                         spriteC.textureID++;
                     } else if (spriteC.loop) {
@@ -109,7 +111,7 @@ public:
             float top = std::round(dst.topLeft.y);
             float right = left + dst.width;
             float bottom = top + dst.height;
-            
+
             sf::IntRect src = sprite.getTextureRect();
 
             float u0 = static_cast<float>(src.position.x);
@@ -117,7 +119,8 @@ public:
             float u1 = u0 + static_cast<float>(src.size.x);
             float v1 = v0 + static_cast<float>(src.size.y);
 
-            // Face the direction of horizontal movement by swapping the left and right texture edges
+            // Face the direction of horizontal movement by swapping the left and right texture
+            // edges
             if (entityManager.template HasComponent<MovementComponent>(id)) {
                 float vx = entityManager.template GetComponent<MovementComponent>(id).velocity.x;
                 if (vx < -kFlipThreshold) spriteC.flipX = true;
@@ -125,18 +128,18 @@ public:
             }
             if (spriteC.flipX) std::swap(u0, u1);
 
-            drawables.push_back({spriteC.layer, spriteC.shader, left, top, right, bottom, u0, v0, u1, v1});
+            drawables.push_back(
+                {spriteC.layer, spriteC.shader, left, top, right, bottom, u0, v0, u1, v1});
         }
         if (drawables.empty()) return kContinue;
 
         // Sort drawables by layer and shader to optimize drawing.
         std::stable_sort(drawables.begin(), drawables.end(),
-          [](const Drawable& a, const Drawable& b) {
-              if (a.layer != b.layer) return a.layer < b.layer;  // low first
-              return a.shader < b.shader;  // keep same-shader items contiguous
-          });
+                         [](const Drawable& a, const Drawable& b) {
+                             if (a.layer != b.layer) return a.layer < b.layer;  // low first
+                             return a.shader < b.shader;  // keep same-shader items contiguous
+                         });
 
-        
         auto flush = [&](sf::VertexArray& batch, const std::string& shaderName) {
             if (batch.getVertexCount() == 0) return;
             sf::RenderStates states;
@@ -149,11 +152,11 @@ public:
             window->draw(batch, states);
             batch.clear();
         };
-        
+
         sf::VertexArray batch(sf::PrimitiveType::Triangles);
         int curLayer = drawables.front().layer;
         std::string curShader = drawables.front().shader;
-        
+
         for (const Drawable& d : drawables) {
             if (d.layer != curLayer || d.shader != curShader) {
                 flush(batch, curShader);
@@ -168,46 +171,43 @@ public:
     }
 
 private:
+    static void AppendQuad(sf::VertexArray& verts, float left, float top, float right, float bottom,
+                           float u0, float v0, float u1, float v1) {
+        sf::Vertex tl{{left, top}, sf::Color::White, {u0, v0}};
+        sf::Vertex tr{{right, top}, sf::Color::White, {u1, v0}};
+        sf::Vertex br{{right, bottom}, sf::Color::White, {u1, v1}};
+        sf::Vertex bl{{left, bottom}, sf::Color::White, {u0, v1}};
 
-static void AppendQuad(sf::VertexArray& verts,
-    float left, float top, float right, float bottom,
-    float u0, float v0, float u1, float v1) {
-    sf::Vertex tl{{left,  top},    sf::Color::White, {u0, v0}};
-    sf::Vertex tr{{right, top},    sf::Color::White, {u1, v0}};
-    sf::Vertex br{{right, bottom}, sf::Color::White, {u1, v1}};
-    sf::Vertex bl{{left,  bottom}, sf::Color::White, {u0, v1}};
+        verts.append(tl);
+        verts.append(tr);
+        verts.append(br);
+        verts.append(tl);
+        verts.append(br);
+        verts.append(bl);
+    }
 
-    verts.append(tl);
-    verts.append(tr);
-    verts.append(br);
-    verts.append(tl);
-    verts.append(br);
-    verts.append(bl);
-}
-
-/**
- * Horizontal parallax offset for a world-space sprite. Layer 128 moves with the world; each layer
- * below scrolls 5% slower than the one above it, and layers above 128 scroll faster (foreground).
- * newX = x + (1 - f) * cameraLeft, so on screen the layer moves at f times the camera speed, and
- * the offset is 0 when the camera's left edge is at world x = 0.
- * @param layer The sprite's layer.
- * @param cameraLeft The world x of the camera's left edge.
- * @return The offset to add to the sprite's world x.
- */
-static float CalculateParallax(int layer, float cameraLeft) {
-    // only background layers (below 128) scroll slower; higher layers move with the world and
-    // just draw on top (particles, effects)
-    if (layer >= 128) return 0.f;
-    float f = std::pow(0.95f, static_cast<float>(128 - layer));
-    return (1.f - f) * cameraLeft;
-}
-struct Drawable {
-    int layer;
-    std::string shader;
-    float left, top, right, bottom;
-    float u0, v0, u1, v1;
-};
-
+    /**
+     * Horizontal parallax offset for a world-space sprite. Layer 128 moves with the world; each
+     * layer below scrolls 5% slower than the one above it, and layers above 128 scroll faster
+     * (foreground). newX = x + (1 - f) * cameraLeft, so on screen the layer moves at f times the
+     * camera speed, and the offset is 0 when the camera's left edge is at world x = 0.
+     * @param layer The sprite's layer.
+     * @param cameraLeft The world x of the camera's left edge.
+     * @return The offset to add to the sprite's world x.
+     */
+    static float CalculateParallax(int layer, float cameraLeft) {
+        // (Claude) only background layers (below 128) scroll slower; higher layers move with the
+        // world and just draw on top (particles, effects)
+        if (layer >= 128) return 0.f;
+        float f = std::pow(0.95f, static_cast<float>(128 - layer));
+        return (1.f - f) * cameraLeft;
+    }
+    struct Drawable {
+        int layer;
+        std::string shader;
+        float left, top, right, bottom;
+        float u0, v0, u1, v1;
+    };
 };
 
 }  // namespace ECSEngine

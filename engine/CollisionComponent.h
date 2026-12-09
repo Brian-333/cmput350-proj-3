@@ -9,6 +9,7 @@
 
 namespace ECSEngine {
 
+// Written with help of Claude; prompts in AI_LOG.md.
 /**
  * Collision data for an entity. The collision box is relative to the entity's LocationComponent.
  */
