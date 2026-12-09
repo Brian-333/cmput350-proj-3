@@ -341,7 +341,10 @@ outlined in the same chat.
 | Free Skeleton Pixel Art Sprite Sheets (sword, spear, and archer skeletons: walk, run, 3 attacks, protect, hurt, dead; 128 px tall) | Melee enemies | [CraftPix](https://craftpix.net/freebies/free-skeleton-pixel-art-sprite-sheets/) | [CraftPix freebie license](https://craftpix.net/file-licenses/) |
 | Free Execution Grounds 2D Platformer Tileset (ground, brick, and bridge tiles, 2 parallax background layers, props, crate, barrel, spikes, pickups) | Level tiles, backgrounds, destructibles, pickups | [CraftPix](https://craftpix.net/freebies/free-execution-grounds-2d-platformer-tileset/) | [CraftPix freebie license](https://craftpix.net/file-licenses/) |
 | Free Wraith Tiny Style 2D Sprites (3 wraith variants: idle, walking, attacking, casting spells, taunt, hurt, dying; separate 520x420 PNG frames) | Flocking sky swarm | [CraftPix](https://craftpix.net/freebies/free-wraith-tiny-style-2d-sprites/) | [CraftPix freebie license](https://craftpix.net/file-licenses/) |
-| `spritesheet-*-default.png`, sounds in `assets/` | Placeholder art and SFX | Kenney (kenney.nl) | CC0 |
+| `spritesheet-*-default.png`, `.ogg` sounds directly in `assets/` | Placeholder art and SFX | Kenney (kenney.nl) | CC0 |
+| `assets/new_sfx/` (`grunt.ogg`, `jumpswoosh.ogg`, `shimmer_1.ogg`, `skeleton.ogg`) | Player hurt, jump, shoot, and enemy hit sounds | [Pixabay Sound Effects](https://pixabay.com/sound-effects) | [Pixabay Content License](https://pixabay.com/service/license-summary/) |
+| `DejaVuSans.ttf` | Menu and HUD text | [DejaVu Fonts](https://dejavu-fonts.github.io/) | Free license (Bitstream Vera derivative) |
+
 
 The CraftPix freebie license allows use in personal and commercial games, and attribution is not required
 (we credit them anyway). The art files themselves must not be redistributed or resold, so keep the repo

@@ -13,3 +13,6 @@ Wizard and skeleton PNGs are horizontal strips of 128x128 frames
 
 DejaVu Fonts (https://dejavu-fonts.github.io/), free license (Bitstream Vera derivative):
   DejaVuSans.ttf
+
+Pixabay Sound Effects (https://pixabay.com/sound-effects), Pixabay Content License:
+  new_sfx/grunt.ogg, new_sfx/jumpswoosh.ogg, new_sfx/shimmer_1.ogg, new_sfx/skeleton.ogg
