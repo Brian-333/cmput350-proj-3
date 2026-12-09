@@ -360,10 +360,60 @@ std::shared_ptr<Scene> MakeTextScene(View& engine,
     return scene;
 }
 
+/**
+ * Add a still, animated screen-space sprite to a scene (used for the menu characters).
+ * @param scene The scene to add it to.
+ * @param animation The looping animation to play.
+ * @param bounds Where to draw it on screen, in window pixels.
+ * @param flipX Whether to mirror it (the art faces right).
+ */
+void AddMenuSprite(Scene& scene, ECSEngine::Animation animation, ECSEngine::Rect bounds,
+                   bool flipX) {
+    auto& em = scene.GetEntityManager();
+    auto id = em.CreateEntity("menuSprite");
+    em.AddComponent(id, ECSEngine::LocationComponent{bounds.topLeft});
+    ECSEngine::SpriteComponent sprite{animation.first, {{0, 0}, bounds.width, bounds.height},
+                                      false};
+    sprite.firstFrame = animation.first;
+    sprite.frameCount = animation.count;
+    sprite.frameDuration = 6;
+    sprite.flipX = flipX;  // no MovementComponent, so the sprite system never changes it
+    em.AddComponent(id, sprite);
+}
+
 std::shared_ptr<Scene> MakeMenuScene(View& engine) {
-    return MakeTextScene(engine, {{"Wizard Game", 64}, {"Enter: start    Esc: quit", 28}},
-                         {{ECSEngine::Key::Enter, [](View* e) { e->AddScene(MakeGameScene(*e)); }},
-                          {ECSEngine::Key::Escape, [](View* e) { e->PopScene(); }}});
+    auto scene =
+        MakeTextScene(engine, {{"Wizard Game", 64}, {"Enter: start    Esc: quit", 28}},
+                      {{ECSEngine::Key::Enter, [](View* e) { e->AddScene(MakeGameScene(*e)); }},
+                       {ECSEngine::Key::Escape, [](View* e) { e->PopScene(); }}});
+
+    // Idle wizard on the left and idle skeleton on the right, facing each other
+    auto& spriteM = engine.GetSpriteManager();
+    auto wizardIdle = RegisterStrip(spriteM, gResourcePath + "wizard/idle.png", 8);
+    auto skeletonIdle = RegisterStrip(spriteM, gResourcePath + "skeleton/warrior/idle.png", 7);
+    constexpr float kMenuSpriteSize = 240.f;
+    AddMenuSprite(*scene, wizardIdle, {{30.f, 210.f}, kMenuSpriteSize, kMenuSpriteSize}, false);
+    AddMenuSprite(*scene, skeletonIdle, {{1024.f - 30.f - kMenuSpriteSize, 210.f},
+                                         kMenuSpriteSize, kMenuSpriteSize},
+                  true);
+    scene->GetSystemManager().AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
+
+    // Basic controls, below the characters
+    const std::vector<std::string> controls = {
+        "A / D: move",
+        "W / Space: jump",
+        "Left Shift: dash",
+        "Arrow keys: aim and cast (two keys for diagonals)",
+        "Esc: pause",
+    };
+    float y = 480.f;
+    AddText(*scene, "Controls", {300.f, y}, 26);
+    y += 40.f;
+    for (const std::string& line : controls) {
+        AddText(*scene, line, {300.f, y}, 20);
+        y += 30.f;
+    }
+    return scene;
 }
 
 std::shared_ptr<Scene> MakePauseScene(View& engine) {
