@@ -11,7 +11,7 @@ const float kHeartSize = 48.f;
 // Name of the damage flash shader in the scene's ShaderManager
 const std::string kDamagedShader = "damaged";
 // Frames the sprite spends on (and then off) the damage shader while flashing
-const int kFlashPeriod = 4;
+const int kFlashPeriod = 3;
 
 /**
  * Counts down invulnerability frames on every entity with health, flashes hurt sprites with the
