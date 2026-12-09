@@ -17,6 +17,10 @@
 
 namespace ECSEngine {
 
+// Horizontal speed (world units per frame) needed to change a sprite's facing, so tiny drifts
+// do not flip it back and forth
+constexpr float kFlipThreshold = 0.1f;
+
 // Written with help of Cursor.
 // Scales each texture rect into its destination box, as in the lab 8 sprite transform.
 // Prompt: implement SpriteSystem from the lab 8 sprite exercise and the Project 2 spec.
@@ -56,6 +60,8 @@ public:
         auto window = windowManager.GetWindow();
 
         sf::Texture& atlas = spriteManager.GetTexture();
+        // While an overlay pauses this scene, draw the current frames without advancing them
+        const bool paused = scene->IsPaused();
         // Parallax is measured from the camera's left edge, so every layer lines up with its map
         // origin when the camera is at world x = 0 (the start of the level).
         const float cameraLeft = windowManager.WindowToWorld(Point2D{0.f, 0.f}).x;
@@ -71,7 +77,7 @@ public:
             const auto& location = entityManager.template GetComponent<LocationComponent>(id);
 
             // Advance animation
-            if (spriteC.frameCount > 1 && spriteC.frameDuration > 0) {
+            if (!paused && spriteC.frameCount > 1 && spriteC.frameDuration > 0) {
                 spriteC.frameTimer++;
                 if (spriteC.frameTimer >= spriteC.frameDuration) {
                     spriteC.frameTimer = 0;
@@ -110,6 +116,14 @@ public:
             float v0 = static_cast<float>(src.position.y);
             float u1 = u0 + static_cast<float>(src.size.x);
             float v1 = v0 + static_cast<float>(src.size.y);
+
+            // Face the direction of horizontal movement by swapping the left and right texture edges
+            if (entityManager.template HasComponent<MovementComponent>(id)) {
+                float vx = entityManager.template GetComponent<MovementComponent>(id).velocity.x;
+                if (vx < -kFlipThreshold) spriteC.flipX = true;
+                if (vx > kFlipThreshold) spriteC.flipX = false;
+            }
+            if (spriteC.flipX) std::swap(u0, u1);
 
             drawables.push_back({spriteC.layer, spriteC.shader, left, top, right, bottom, u0, v0, u1, v1});
         }

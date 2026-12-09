@@ -85,6 +85,13 @@ public:
      * @param engine The engine running this scene.
      */
     virtual void DrawOneFrame(EngineView<Components...>* engine) = 0;
+
+    /**
+     * Whether this scene is paused by an overlay this frame, so its draw systems should draw
+     * without updating anything (for example without advancing animations).
+     * @return True while the scene is running its draw systems from DrawOneFrame.
+     */
+    virtual bool IsPaused() const = 0;
 };
 
 /**
@@ -107,8 +114,12 @@ public:
     }
 
     void DrawOneFrame(EngineView<Components...>* engine) override {
+        mPaused = true;
         mSystemManager.Draw(engine, this);
+        mPaused = false;
     }
+
+    bool IsPaused() const override { return mPaused; }
 
 private:
     template <typename... T>
@@ -125,6 +136,7 @@ private:
     ShaderManager mShaderManager;
     WindowManager mWindowManager;
     tSceneMode mMode = kSceneOpaque;
+    bool mPaused = false;
 };
 
 }  // namespace ECSEngine
